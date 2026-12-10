@@ -21,8 +21,10 @@ echo "== IceWM bauen und installieren"
 	cd icewm-3.3.1
 	[ -x configure ] || autoreconf -vif >/dev/null
 	[ -f Makefile ] || ./configure >/dev/null
-	make -j"$(nproc)" >/dev/null
-	sudo make install >/dev/null
+	# Nur die Programme (src) bauen: die HTML-Doku braucht markdown oder
+	# asciidoctor und hat sich nicht geändert.
+	make -j"$(nproc)" -C src >/dev/null
+	sudo make -C src install >/dev/null
 )
 
 echo "== Dateien nach ~/.icewm"
