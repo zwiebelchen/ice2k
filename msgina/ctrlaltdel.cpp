@@ -559,7 +559,7 @@ int main(int argc,char *argv[]) {
 	deskshown = desktopshown();
 
 	char cmdbuf[256];
-	snprintf(cmdbuf, sizeof(cmdbuf), "killall idesk >/dev/null 2>&1; icesh -w %s hide; icesh desktop 1", taskid);
+	snprintf(cmdbuf, sizeof(cmdbuf), "killall i2kdesk >/dev/null 2>&1; icesh -w %s hide; icesh desktop 1", taskid);
 	system(cmdbuf);
 
 	//system("killall idesk >/dev/null 2>&1; icesh desktop 1");

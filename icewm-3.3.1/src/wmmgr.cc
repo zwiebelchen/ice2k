@@ -296,6 +296,16 @@ void YProxyWindow::handleButton(const XButtonEvent &/*button*/) {
 void YWindowManager::setupRootProxy() {
     if (grabRootWindow) {
         rootProxy = new YProxyWindow(nullptr);
+        // ice2k: das Proxy-Fenster bekannt geben (GNOME-WM-Spezifikation:
+        // _WIN_DESKTOP_BUTTON_PROXY auf dem Root- und dem Proxy-Fenster).
+        // Klicks auf den Hintergrund, die IceWM laut UseRootButtons nicht
+        // selbst behandelt, reicht handleButton() per XSendEvent an das
+        // Proxy-Fenster weiter -- dort empfaengt sie der Desktop (i2kdesk)
+        // fuer Markierung und Kontextmenue.
+        Atom proxyAtom = XInternAtom(xapp->display(), "_WIN_DESKTOP_BUTTON_PROXY", False);
+        Window proxy = rootProxy->handle();
+        setProperty(proxyAtom, XA_CARDINAL, (Atom) proxy);
+        rootProxy->setProperty(proxyAtom, XA_CARDINAL, (Atom) proxy);
     }
 }
 

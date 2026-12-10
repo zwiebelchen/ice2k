@@ -9,8 +9,9 @@ keyboard.cpi -a &
 
 #~/.icewm/programs/volumecontrol/volume &
 
-read deskiconson < ~/.icewm/cfg/desk/deskiconson
-[ "${deskiconson}x" != "0x" ] && idesk &
+# Desktop (Symbole + Kontextmenü); liest deskiconson selbst und läuft
+# auch bei ausgeblendeten Symbolen, sonst fehlt das Kontextmenü.
+i2kdesk &
 
 #~/.icewm/programs/explorer/ejecttray/ejecttray &
 

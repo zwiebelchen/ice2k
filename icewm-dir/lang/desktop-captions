@@ -1,12 +1,14 @@
 # Beschriftungen der Desktopsymbole (~/.idesktop/*.lnk) je Sprache.
-# Zweizeilige Beschriftungen sind zwei Symbole (das zweite ohne Bild).
+# i2kdesk bricht lange Beschriftungen selbst um. Die "-2"-Dateien stammen
+# aus idesk-Zeiten (zweite Zeile als eigenes Symbol ohne Bild); i2kdesk
+# hängt ihre Beschriftung an -- hier bleiben sie leer.
 # Spalten: Datei|en|de -- weitere Sprachen als weitere Spalte anhängen und
 # in der Kopfzeile benennen.
 #file|en|de
 MyDocuments.lnk|My Documents|Eigene Dateien
 MyComputer.lnk|My Computer|Arbeitsplatz
-MyNetworkPlaces.lnk|My Network|Netzwerkumgebung
-MyNetworkPlaces-2.lnk|Places|
+MyNetworkPlaces.lnk|My Network Places|Netzwerkumgebung
+MyNetworkPlaces-2.lnk||
 RecycleBin.lnk|Recycle Bin|Papierkorb
-Connect.lnk|Connect to|Verbindung mit dem
-Connect-2.lnk|the Internet|Internet herstellen
+Connect.lnk|Connect to the Internet|Verbindung mit dem Internet herstellen
+Connect-2.lnk||

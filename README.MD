@@ -48,6 +48,20 @@ CHANGES IN THIS FORK (zwiebelchen/ice2k)
 - "Programs > Administrative Tools" ("Verwaltung") lists every .desktop
   file with the category X-Ice2k-AdminTools, e.g. the server tools from
   https://github.com/zwiebelchen/dnsmgr.
+- Desktop: i2kdesk (shell/i2kdesk) replaces idesk. Icons can be selected
+  like in Windows 2000 (click, Ctrl+click, rubber band; tinted icon,
+  highlighted caption, focus rectangle), dragged, opened (double click,
+  Enter), renamed in place (F2) and deleted (Del, files go to the trash).
+  Long captions wrap (two lines, "..." when not selected). Right click on
+  the desktop shows the original context menu (Active Desktop, Arrange
+  Icons, Line Up Icons, Refresh, Paste, Paste Shortcut, New > Folder,
+  Shortcut, Briefcase, Bitmap, WordPad, RTF, Text, Wave; Properties)
+  instead of the start menu; right click on an icon shows Open, Empty
+  Recycle Bin, Delete, Rename, Properties. Besides ~/.idesktop/*.lnk
+  (idesk format, positions are written back) it shows the desktop folder
+  (xdg-user-dir DESKTOP, else ~/Desktop). IceWM passes left/right clicks
+  on the root window to it via _WIN_DESKTOP_BUTTON_PROXY (patched
+  wmmgr.cc, UseRootButtons=2 in prefoverride).
 - "cmd" (Run dialog, Start > Programs > Accessories > Command Prompt):
   xterm like the Windows 2000 console -- 8x12 raster font (winvga-12),
   light grey on black, 80x25, title "C:\\WINNT\\system32\\cmd.exe", the

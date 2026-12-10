@@ -1,5 +1,10 @@
 #!/bin/sh
 # Desktop Icon Manager
+#
+# Desktop = i2kdesk (Symbole + Kontextmenü). i2kdesk läuft immer -- auch
+# bei ausgeblendeten Symbolen, sonst fehlt das Desktop-Kontextmenü. Es
+# liest ~/.icewm/cfg/desk/deskiconson und ~/.ideskrc (Shadow) selbst
+# nach; ohne Argument startet dieses Skript i2kdesk (neu).
 
 deskiconson()
 {
@@ -10,7 +15,7 @@ deskiconson()
 
 ActiveDesktopIconsPID()
 {
-        local DesktopIcons="idesk"
+        local DesktopIcons="i2kdesk"
 
         local DesktopIconsPIDs="$(pidof -s -x "$DesktopIcons")"
 
@@ -67,19 +72,10 @@ elif [ "$1" = "shadow" ]; then
 		exec "$0"
 	fi
 else
-	if [ "$deskiconson" -eq 1 ]; then
-		if test "$desktopiconpid"; then
-			kill "$desktopiconpid" && nohup idesk >/dev/null 2>&1 &
-		else
-			nohup idesk >/dev/null 2>&1 &
-		fi
-	else
-		if test "$desktopiconpid"; then
-			kill "$desktopiconpid"
-		fi
+	if test "$desktopiconpid"; then
+		kill "$desktopiconpid"
+		sleep 0.3
 	fi
-	#if [ "$deskiconson" -eq 1 ]; then
-	#	nohup idesk >/dev/null 2>&1 &
-	#fi
+	nohup i2kdesk >/dev/null 2>&1 &
 fi
 #fi

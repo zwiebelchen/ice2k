@@ -44,8 +44,8 @@ echo "== Xfe (Explorer) bauen und installieren"
 	sudo make install >/dev/null
 )
 
-echo "== Erste Schritte (i2kwelcome), Ausführen (runbox) und Eingabeaufforderung (cmd) bauen und installieren"
-for d in welcome rundlg cmd; do
+echo "== Erste Schritte, Ausführen, Eingabeaufforderung, Desktop (i2kdesk) und Strg+Alt+Entf bauen und installieren"
+for d in welcome rundlg cmd shell/i2kdesk msgina; do
 	(
 		cd "$d"
 		make clean >/dev/null
@@ -58,7 +58,7 @@ done
 # Nach dem Installieren auf den Stand im Repo zurücksetzen, damit das
 # nächste "git pull" nicht an lokalen Änderungen scheitert.
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-	git checkout -- xfe-1.43.2 welcome rundlg 2>/dev/null || true
+	git checkout -- xfe-1.43.2 welcome rundlg msgina 2>/dev/null || true
 fi
 
 echo "== Dateien nach ~/.icewm"
@@ -67,9 +67,19 @@ cp -f icewm-dir/menu.* icewm-dir/menu-top icewm-dir/prefoverride icewm-dir/start
 cp -f icewm-dir/icons/win2k-*.png ~/.icewm/icons/
 cp -rf icewm-dir/lang ~/.icewm/
 cp -rf icewm-dir/programs/sessionlang icewm-dir/programs/admintools ~/.icewm/programs/
+mkdir -p ~/.icewm/programs/explorer
+cp -f icewm-dir/programs/explorer/desktopicons ~/.icewm/programs/explorer/
+# Desktop: i2kdesk statt idesk starten (Symbole markierbar, Kontextmenü
+# wie Windows 2000). Die alte Zeile in ~/.icewm/startup ersetzen.
+if [ -f ~/.icewm/startup ] && grep -q 'idesk &' ~/.icewm/startup; then
+	sed -i -e '/^read deskiconson < ~\/.icewm\/cfg\/desk\/deskiconson$/d' \
+	       -e 's/^\[ "${deskiconson}x" != "0x" \] && idesk &$/i2kdesk \&/' ~/.icewm/startup
+fi
 # Fenstersymbol der Eingabeaufforderung (xterm -name cmd)
 grep -q '^cmd.icon:' ~/.icewm/winoptions 2>/dev/null || printf 'cmd.icon: terminal\n' >> ~/.icewm/winoptions
 cp -f .Xsession ~/.Xsession
 
 ~/.icewm/programs/sessionlang/sessionlang
 echo "Fertig. Bitte ab- und wieder anmelden."
+echo "(Desktop sofort tauschen: killall idesk; i2kdesk &  -- das Kontextmenü"
+echo " braucht aber das neue IceWM, also erst nach dem Neuanmelden.)"

@@ -49,3 +49,9 @@ ApmFontNameXft             =    ""
 LabelFontNameXft	   =    ""
 NormalWorkspaceFontNameXft =    ""
 ActiveWorkspaceFontNameXft =    ""
+
+# Desktop (i2kdesk): IceWM behandelt auf dem Hintergrund nur die mittlere
+# Maustaste (Fensterliste) selbst. Linke und rechte Taste reicht es über
+# _WIN_DESKTOP_BUTTON_PROXY an i2kdesk weiter -- Markieren per Rahmen und
+# das Desktop-Kontextmenü wie bei Windows 2000 statt des Startmenüs.
+UseRootButtons=2
