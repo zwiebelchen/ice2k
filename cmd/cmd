@@ -1,0 +1,35 @@
+#!/bin/sh
+# cmd -- "Eingabeaufforderung" im Stil von Windows 2000.
+#
+# xterm mit der Rasterschrift 8x12 (winvga-12.pcf, wie die
+# Standardschrift der Win2k-Konsole), hellgrau auf schwarz, 80x25,
+# 300 Zeilen Puffer, Unterstrich-Cursor und festem Fenstertitel. Darin
+# läuft die bash mit cmdrc: Begrüßung, Prompt "C:\...>" und ein paar
+# DOS-Befehle als Aliase.
+#
+#   cmd            interaktiv
+#   cmd /c BEFEHL  Befehl ausführen, Fenster schließt danach
+#   cmd /k BEFEHL  Befehl ausführen, Fenster bleibt offen
+
+PREFIX=PUTPREFIXHERE
+RC="$PREFIX/share/ice2k/cmdrc"
+
+mode=
+case "$1" in
+	/c|/C) mode=c; shift ;;
+	/k|/K) mode=k; shift ;;
+esac
+
+set -- -name cmd -title 'C:\WINNT\system32\cmd.exe' \
+	-fn '-*-winvga-*-*-*--12-*-*-*-*-*-*-*' \
+	-fg '#c0c0c0' -bg '#000000' -cr '#c0c0c0' \
+	-geometry 80x25 -sb -rightbar -sl 300 -b 2 \
+	-xrm 'cmd*allowTitleOps: false' \
+	-xrm 'cmd*cursorUnderLine: true' \
+	-xrm 'cmd*cursorBlink: true' \
+	-xrm 'cmd*scrollBar.width: 16' \
+	-xrm 'cmd*boldMode: false' \
+	-xrm 'cmd*colorBDMode: false' \
+	-e env I2K_CMD_MODE="$mode" I2K_CMD_ARGS="$*" bash --rcfile "$RC" -i
+
+exec xterm "$@"

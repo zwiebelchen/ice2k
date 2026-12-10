@@ -48,6 +48,13 @@ CHANGES IN THIS FORK (zwiebelchen/ice2k)
 - "Programs > Administrative Tools" ("Verwaltung") lists every .desktop
   file with the category X-Ice2k-AdminTools, e.g. the server tools from
   https://github.com/zwiebelchen/dnsmgr.
+- "cmd" (Run dialog, Start > Programs > Accessories > Command Prompt):
+  xterm like the Windows 2000 console -- 8x12 raster font (winvga-12),
+  light grey on black, 80x25, title "C:\\WINNT\\system32\\cmd.exe", the
+  original banner, prompt "C:\\Dokumente und Einstellungen\\<user>>",
+  a blank line after each command and DOS aliases (dir, cls, copy, del,
+  md, rd, ren, cd.., ver ...). "cmd /c" and "cmd /k" work too. The shell
+  is still bash (cmd/cmd, cmd/cmdrc).
 - Existing installations: ./update-startmenu.sh
 
 MAIN AUTHORS

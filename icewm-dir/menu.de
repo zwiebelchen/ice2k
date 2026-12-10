@@ -34,7 +34,7 @@ menu "_Programme" win2k-programs {
 		}
 		prog "Adressbuch" addressbook xterm -fn fixed -e abook
 		prog "Rechner" calculator xcalc
-		prog "Eingabeaufforderung" x-terminal-emulator xterm
+		prog "Eingabeaufforderung" terminal cmd
 		prog "Imaging" xfi xfi
 		prog "Editor" xfw xfw
 		prog "Windows-Explorer" xfe xfe

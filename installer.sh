@@ -91,6 +91,7 @@ simplebuild control/timedate
 
 
 simplebuild rundlg
+simplebuild cmd
 simplebuild calendar
 simplebuild i2ksudo
 simplebuild firstrun

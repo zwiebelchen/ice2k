@@ -153,6 +153,8 @@ sober.icon: robloxnew
 risoheditor.exe.icon: risoheditor
 
 xterm.icon: xterm
+# cmd (Eingabeaufforderung) -- xterm mit -name cmd
+cmd.icon: terminal
 xfe.icon: xfe
 xfw.icon: xfw
 xfi.icon: xfi

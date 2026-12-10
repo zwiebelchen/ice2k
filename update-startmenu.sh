@@ -44,8 +44,8 @@ echo "== Xfe (Explorer) bauen und installieren"
 	sudo make install >/dev/null
 )
 
-echo "== Erste Schritte (i2kwelcome) und Ausführen (runbox) bauen und installieren"
-for d in welcome rundlg; do
+echo "== Erste Schritte (i2kwelcome), Ausführen (runbox) und Eingabeaufforderung (cmd) bauen und installieren"
+for d in welcome rundlg cmd; do
 	(
 		cd "$d"
 		make clean >/dev/null
@@ -67,6 +67,8 @@ cp -f icewm-dir/menu.* icewm-dir/menu-top icewm-dir/prefoverride icewm-dir/start
 cp -f icewm-dir/icons/win2k-*.png ~/.icewm/icons/
 cp -rf icewm-dir/lang ~/.icewm/
 cp -rf icewm-dir/programs/sessionlang icewm-dir/programs/admintools ~/.icewm/programs/
+# Fenstersymbol der Eingabeaufforderung (xterm -name cmd)
+grep -q '^cmd.icon:' ~/.icewm/winoptions 2>/dev/null || printf 'cmd.icon: terminal\n' >> ~/.icewm/winoptions
 cp -f .Xsession ~/.Xsession
 
 ~/.icewm/programs/sessionlang/sessionlang

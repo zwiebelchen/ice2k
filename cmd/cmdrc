@@ -1,0 +1,63 @@
+# cmdrc -- Startdatei der bash in "cmd" (Eingabeaufforderung).
+# Liest erst die eigene ~/.bashrc, setzt dann Prompt, Begrüßung und
+# DOS-Aliase wie bei Windows 2000.
+
+[ -f "$HOME/.bashrc" ] && . "$HOME/.bashrc"
+
+# Pfad als "C:\..." -- das Basisverzeichnis wird zu
+# "C:\Dokumente und Einstellungen\<Benutzer>".
+__i2k_cmdpath() {
+	local p="$PWD" home="${HOME%/}"
+	if [ -n "$home" ] && { [ "$p" = "$home" ] || [ "${p#"$home"/}" != "$p" ]; }; then
+		p="C:/Dokumente und Einstellungen/$USER${p#"$home"}"
+	else
+		p="C:$p"
+	fi
+	printf '%s' "${p//\//\\}"
+}
+
+# Wie cmd.exe: nach der Ausgabe eines Befehls eine Leerzeile, bei
+# leerer Eingabe nicht.
+HISTCONTROL=
+__i2k_lastcmd=
+__i2k_started=
+__i2k_prompt() {
+	local n _
+	read -r n _ <<EOT
+$(HISTTIMEFORMAT= history 1)
+EOT
+	n=${n:-0}
+	# Beim ersten Prompt nur merken: bash liest die History erst nach
+	# dieser Datei ein.
+	if [ -n "$__i2k_started" ] && [ "$n" != "$__i2k_lastcmd" ]; then echo; fi
+	__i2k_lastcmd=$n
+	__i2k_started=1
+}
+PROMPT_COMMAND=__i2k_prompt
+PS1='$(__i2k_cmdpath)>'
+PS2='Mehr? '
+
+alias cls='clear'
+alias dir='ls -la'
+alias copy='cp -i'
+alias move='mv -i'
+alias del='rm -i'
+alias erase='rm -i'
+alias ren='mv -i'
+alias md='mkdir'
+alias rd='rmdir'
+alias cd..='cd ..'
+alias ipconfig='ip -br addr'
+alias tasklist='ps -e'
+alias ver='printf "\nMicrosoft Windows 2000 [Version 5.00.2195]\n"'
+
+case "$I2K_CMD_MODE" in
+	c) eval "$I2K_CMD_ARGS"; exit $? ;;
+	k) eval "$I2K_CMD_ARGS"; echo ;;
+	*)
+		printf 'Microsoft Windows 2000 [Version 5.00.2195]\n'
+		printf '(C) Copyright 1985-2000 Microsoft Corp.\n\n'
+		cd "$HOME" 2>/dev/null
+		;;
+esac
+unset I2K_CMD_MODE I2K_CMD_ARGS
