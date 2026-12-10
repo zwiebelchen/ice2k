@@ -1,0 +1,49 @@
+#!/bin/sh
+# sessionupdate -- bringt ~/.icewm (und ~/.Xsession) auf den Stand einer
+# ice2k-Vorlage, ohne die eigenen Einstellungen (preferences, toolbar,
+# keys, theme, cfg/ ...) anzufassen.
+#
+#   sessionupdate VORLAGE_ICEWM [VORLAGE_XSESSION]
+#
+# Aufgerufen von
+# - update-startmenu.sh mit dem ice2k-Quellbaum (icewm-dir, .Xsession),
+# - ice2k-session bei der Anmeldung mit /etc/skel/.icewm, wenn die Vorlage
+#   neuer ist als das Home (Vergleich über ice2k-stamp). So bekommen auch
+#   Konten, deren Home aus einer älteren Vorlage angelegt wurde (z.B.
+#   Domänenkonten), neue Startmenüs, den Desktop (i2kdesk) usw.
+
+src="$1"
+xs="$2"
+[ -d "$src" ] || { echo "sessionupdate: Vorlage $src fehlt" >&2; exit 1; }
+d="$HOME/.icewm"
+mkdir -p "$d/programs/explorer" "$d/icons"
+
+for f in "$src"/menu.* "$src/menu-top" "$src/prefoverride" "$src"/startbanner-*.png; do
+	[ -f "$f" ] && cp -f "$f" "$d/"
+done
+for f in "$src"/icons/win2k-*.png; do
+	[ -f "$f" ] && cp -f "$f" "$d/icons/"
+done
+[ -d "$src/lang" ] && cp -rf "$src/lang" "$d/"
+for p in sessionlang sessionupdate admintools; do
+	[ -d "$src/programs/$p" ] && cp -rf "$src/programs/$p" "$d/programs/"
+done
+[ -f "$src/programs/explorer/desktopicons" ] && cp -f "$src/programs/explorer/desktopicons" "$d/programs/explorer/"
+
+# Desktop: i2kdesk statt idesk (Symbole markierbar, Kontextmenü wie
+# Windows 2000) -- die alte Zeile in ~/.icewm/startup ersetzen.
+if [ -f "$d/startup" ] && grep -q 'idesk &' "$d/startup"; then
+	sed -i -e '/^read deskiconson < ~\/.icewm\/cfg\/desk\/deskiconson$/d' \
+	       -e 's/^\[ "${deskiconson}x" != "0x" \] && idesk &$/i2kdesk \&/' "$d/startup"
+fi
+# Fenstersymbol der Eingabeaufforderung (xterm -name cmd)
+grep -q '^cmd.icon:' "$d/winoptions" 2>/dev/null || printf 'cmd.icon: terminal\n' >> "$d/winoptions"
+
+if [ -n "$xs" ] && [ -f "$xs" ]; then
+	cp -f "$xs" "$HOME/.Xsession"
+	chmod 755 "$HOME/.Xsession"
+fi
+
+# Stand merken (ice2k-session vergleicht mit /etc/skel/.icewm/ice2k-stamp)
+[ -f "$src/ice2k-stamp" ] && cp -f "$src/ice2k-stamp" "$d/ice2k-stamp"
+exit 0

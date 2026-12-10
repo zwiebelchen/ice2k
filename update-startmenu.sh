@@ -6,9 +6,13 @@
 # "Ausführen" auf Deutsch, wenn $LANG deutsch ist.
 #
 # Aufruf als normaler Benutzer im ice2k-Quellbaum: ./update-startmenu.sh
-# Baut und installiert IceWM, Xfe, i2kwelcome und runbox neu und kopiert die neuen Dateien nach
-# ~/.icewm und ~/.Xsession; eigene Einstellungen (preferences, toolbar,
-# keys ...) bleiben unangetastet. Danach ab- und wieder anmelden.
+# Baut und installiert IceWM, Xfe, i2kwelcome, runbox, cmd, i2kdesk, msgina
+# und i2ksudo neu und kopiert die neuen Dateien nach ~/.icewm und
+# ~/.Xsession (icewm-dir/programs/sessionupdate); eigene Einstellungen
+# (preferences, toolbar, keys ...) bleiben unangetastet. Liegt in /etc/skel
+# eine ice2k-Vorlage (ice2k-logon), wird sie ebenfalls erneuert; andere
+# Konten ziehen bei der nächsten Anmeldung nach. Danach ab- und wieder
+# anmelden.
 
 set -e
 cd "$(dirname -- "$(readlink -f -- "$0")")"
@@ -61,23 +65,26 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
 	git checkout -- xfe-1.43.2 welcome rundlg msgina i2ksudo 2>/dev/null || true
 fi
 
+# Stand der Vorlage: "<Commit-Zeit> <Commit>" -- ice2k-session vergleicht
+# die Zeit mit ~/.icewm/ice2k-stamp und aktualisiert ältere Homes.
+stamp=$(git log -1 --format='%ct %h' 2>/dev/null || date +%s)
+
 echo "== Dateien nach ~/.icewm"
-mkdir -p ~/.icewm/programs ~/.icewm/icons
-cp -f icewm-dir/menu.* icewm-dir/menu-top icewm-dir/prefoverride icewm-dir/startbanner-*.png ~/.icewm/
-cp -f icewm-dir/icons/win2k-*.png ~/.icewm/icons/
-cp -rf icewm-dir/lang ~/.icewm/
-cp -rf icewm-dir/programs/sessionlang icewm-dir/programs/admintools ~/.icewm/programs/
-mkdir -p ~/.icewm/programs/explorer
-cp -f icewm-dir/programs/explorer/desktopicons ~/.icewm/programs/explorer/
-# Desktop: i2kdesk statt idesk starten (Symbole markierbar, Kontextmenü
-# wie Windows 2000). Die alte Zeile in ~/.icewm/startup ersetzen.
-if [ -f ~/.icewm/startup ] && grep -q 'idesk &' ~/.icewm/startup; then
-	sed -i -e '/^read deskiconson < ~\/.icewm\/cfg\/desk\/deskiconson$/d' \
-	       -e 's/^\[ "${deskiconson}x" != "0x" \] && idesk &$/i2kdesk \&/' ~/.icewm/startup
+sh icewm-dir/programs/sessionupdate/sessionupdate "$PWD/icewm-dir" "$PWD/.Xsession"
+printf '%s\n' "$stamp" > ~/.icewm/ice2k-stamp
+
+# Vorlage für neue Konten (ice2k-logon: /etc/skel) mitziehen -- sonst
+# bekommen neue lokale und Domänenkonten den alten Stand.
+if [ -d /etc/skel/.icewm ]; then
+	echo "== Vorlage für neue Konten (/etc/skel)"
+	sudo rm -rf /etc/skel/.icewm /etc/skel/.idesktop
+	sudo cp -a icewm-dir /etc/skel/.icewm
+	for f in .idesktop .ideskrc .foxrc .Xsession; do sudo cp -a "$f" /etc/skel/; done
+	sudo chmod 755 /etc/skel/.Xsession
+	printf '%s\n' "$stamp" | sudo tee /etc/skel/.icewm/ice2k-stamp >/dev/null
+	sudo chown -R root:root /etc/skel/.icewm /etc/skel/.idesktop /etc/skel/.ideskrc /etc/skel/.foxrc /etc/skel/.Xsession
+	echo "   Bestehende Konten werden bei ihrer nächsten Anmeldung aktualisiert (ice2k-session)."
 fi
-# Fenstersymbol der Eingabeaufforderung (xterm -name cmd)
-grep -q '^cmd.icon:' ~/.icewm/winoptions 2>/dev/null || printf 'cmd.icon: terminal\n' >> ~/.icewm/winoptions
-cp -f .Xsession ~/.Xsession
 
 ~/.icewm/programs/sessionlang/sessionlang
 echo "Fertig. Bitte ab- und wieder anmelden."
