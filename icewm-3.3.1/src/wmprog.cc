@@ -305,6 +305,25 @@ StartMenu::StartMenu(
 {
 }
 
+void StartMenu::applyStartMenuLook() {
+    if (StartMenuIconSize > 0)
+        setIconSize(unsigned(StartMenuIconSize));
+    if (nonempty(startMenuBanner)) {
+        upath path(startMenuBanner);
+        if (path.isAbsolute())
+            path = path.expand();
+        else
+            path = wmapp->findConfigFile(path);
+        ref<YImage> image;
+        if (path.nonempty() && path.fileExists())
+            image = YImage::load(path);
+        if (image != null)
+            setSideImage(image);
+        else
+            TLOG(("StartMenuBanner %s not found", startMenuBanner));
+    }
+}
+
 bool StartMenu::handleKey(const XKeyEvent &key) {
     // If meta key, close the popup
     if (key.type == KeyPress) {

@@ -161,6 +161,7 @@ class RootMenu  : public StartMenu {
 public:
     RootMenu() : StartMenu(wmapp, wmapp, wmapp, "menu") {
         setShared(true);
+        applyStartMenuLook();
     }
 };
 extern lazily<RootMenu> rootMenu;

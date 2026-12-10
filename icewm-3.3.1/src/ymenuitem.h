@@ -35,9 +35,9 @@ public:
     void setEnabled(bool e) { fEnabled = e; }
     void setSubmenu(YMenu *submenu) { fSubmenu = submenu; }
 
-    int queryHeight(int &top, int &bottom, int &pad);
+    int queryHeight(int &top, int &bottom, int &pad, unsigned iconSize = 0);
 
-    int getIconWidth() const;
+    int getIconWidth(unsigned iconSize = 0) const;
     int getNameWidth();
     int getParamWidth();
 

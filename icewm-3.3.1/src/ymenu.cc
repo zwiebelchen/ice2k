@@ -54,6 +54,7 @@ lazy<YTimer> YMenu::fMenuTimer;
 YMenu::YMenu(YWindow *parent):
     YPopupWindow(parent),
     fGraphics(this),
+    fIconSize(0),
     fGradient(null),
     fMenusel(null)
 {
@@ -155,8 +156,8 @@ int YMenu::onCascadeButton(int selItem, int x, int /*y*/, bool /*checkPopup*/) {
         unsigned h = fontHeight;
 
         if (getItem(selItem)->getIcon() != null &&
-            YIcon::menuSize() > h)
-            h = YIcon::menuSize();
+            iconSize() > h)
+            h = iconSize();
 
         if (x <= int(width() - h - 4))
             return 1;
@@ -835,11 +836,53 @@ void YMenu::getOffsets(int &left, int &top, int &right, int &bottom) {
         top = 2;
         bottom = 2;
     } else { */
-        left = 2;
+        left = 2 + sideWidth();
         top = 2;
         right = 3;
         bottom = 3;
     //}
+}
+
+unsigned YMenu::iconSize() const {
+    return fIconSize ? fIconSize : YIcon::menuSize();
+}
+
+void YMenu::setSideImage(ref<YImage> image) {
+    fSideImage = image;
+    fSidePixmap = null;
+}
+
+int YMenu::sideWidth() const {
+    // Banner plus je ein Pixel Abstand wie im Original
+    return fSideImage != null ? int(fSideImage->width()) + 1 : 0;
+}
+
+// Banner unten am Menue ausrichten; ist das Menue hoeher, wird darueber mit
+// der Farbe der obersten Bildzeile aufgefuellt, ist es niedriger, faellt
+// der obere Teil weg.
+void YMenu::paintSide(Graphics &g) {
+    if (fSideImage == null)
+        return;
+    const int x = 3, top = 3;
+    const int bottom = int(height()) - 4;          // letzte Zeile des Banners
+    const int h = bottom - top + 1;
+    const int iw = int(fSideImage->width());
+    const int ih = int(fSideImage->height());
+    if (h <= 0)
+        return;
+    if (fSidePixmap == null)
+        fSidePixmap = fSideImage->renderToPixmap(depth());
+    if (fSidePixmap == null)
+        return;
+    if (ih < h) {
+        // Fuellfarbe: oberste Bildzeile, Spalte 0 (bei Windows Schwarz)
+        g.copyPixmap(fSidePixmap, 0, 0, iw, 1, x, top);
+        for (int y = top + 1; y < top + h - ih; y++)
+            g.copyPixmap(fSidePixmap, 0, 0, iw, 1, x, y);
+        g.copyPixmap(fSidePixmap, 0, 0, iw, ih, x, top + h - ih);
+    } else {
+        g.copyPixmap(fSidePixmap, 0, ih - h, iw, h, x, top);
+    }
 }
 
 void YMenu::getArea(int &x, int &y, unsigned &w, unsigned &h) {
@@ -862,10 +905,10 @@ int YMenu::findItemPos(int itemNo, int &x, int &y, unsigned &ih) {
 
     getArea(x, y, w, h);
     for (int i = 0; i < itemNo; i++) {
-        y += getItem(i)->queryHeight(top, bottom, pad);
+        y += getItem(i)->queryHeight(top, bottom, pad, iconSize());
     }
     if (itemNo < itemCount())
-        ih = getItem(itemNo)->queryHeight(top, bottom, pad);
+        ih = getItem(itemNo)->queryHeight(top, bottom, pad, iconSize());
 
     return 0;
 }
@@ -878,7 +921,7 @@ int YMenu::findItem(int mx, int my) {
     for (int i = 0; i < itemCount(); i++, y += int(h)) {
         int top, bottom, pad;
 
-        h = fItems[i]->queryHeight(top, bottom, pad);
+        h = fItems[i]->queryHeight(top, bottom, pad, iconSize());
 
         if (inrange(my, y, y + int(h)) && inrange(mx, 1, int(width()) - 1)) {
             if (!fItems[i]->isSeparator())
@@ -910,7 +953,7 @@ void YMenu::sizePopup(int hspace) {
     int count = 0;
     for (YMenuItem* mitem : fItems) {
         int top, bottom, pad;
-        int ih = mitem->queryHeight(top, bottom, pad);
+        int ih = mitem->queryHeight(top, bottom, pad, iconSize());
 
         ++count;
         if (height + ih >= 16000) {
@@ -925,7 +968,7 @@ void YMenu::sizePopup(int hspace) {
         if (pad > padx) padx = pad;
         if (top > left) left = top;
 
-        maxIcon = max(maxIcon, mitem->getIconWidth());
+        maxIcon = max(maxIcon, mitem->getIconWidth(iconSize()));
         maxName = max(maxName, mitem->getNameWidth());
         maxParam = max(maxParam, mitem->getParamWidth() +
                                 (mitem->getSubmenu() ? 2 + ih : 0));
@@ -1149,7 +1192,7 @@ void YMenu::paintItem(Graphics &g, const int i, const int l, const int t,
         g.fillPolygon(points, 4, Convex, CoordModePrevious);
     }
     else if (mitem->getIcon() != null) {
-        int size = YIcon::menuSize();
+        int size = iconSize();
         int dx = l + 1 + delta;
         int dy = t + delta + top + pad +
                    (eh - top - pad * 2 - bottom - size) / 2;
@@ -1244,6 +1287,7 @@ void YMenu::paint(Graphics &g, const YRect &r1) {
         g.drawLine(1, height() - 3, width() - 3, height() - 3);
         g.drawLine(width() - 3, 1, width() - 3, height() - 3);
     // }
+    paintSide(g);
 
     int l, t, r, b;
     getOffsets(l, t, r, b);
@@ -1254,10 +1298,10 @@ void YMenu::paint(Graphics &g, const YRect &r1) {
     int top, bottom, pad;
 
     for (int i = 0; i < itemCount(); i++) {
-        int ih = getItem(i)->queryHeight(top, bottom, pad);
+        int ih = getItem(i)->queryHeight(top, bottom, pad, iconSize());
         if (iy < r1.y() + int(r1.height()) && iy + ih > r1.y()) {
             if (ih <= 8) {
-                drawSeparator(g, 1, iy, width() - 2);
+                drawSeparator(g, 1 + sideWidth(), iy, width() - 2);
             } else {
                 paintItem(g, i, l, iy, r, r1.y(), r1.y() + r1.height(),
                           ih, top, bottom, pad);

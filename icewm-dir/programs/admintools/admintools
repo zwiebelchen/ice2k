@@ -1,0 +1,50 @@
+#!/bin/sh
+# admintools -- Inhalt von "Programme > Verwaltung" ("Administrative Tools").
+#
+# Liest die .desktop-Dateien, deren Categories "X-Ice2k-AdminTools"
+# enthält (z.B. aus den Paketen von zwiebelchen/dnsmgr), und gibt sie
+# alphabetisch als IceWM-Menüeinträge aus. Der Name richtet sich nach der
+# Sprache der Sitzung (Name[de], sonst Name).
+
+lang="${LC_ALL:-${LC_MESSAGES:-${LANG:-en}}}"
+lang=${lang%%.*}
+lang=${lang%%@*}
+short=${lang%%_*}
+
+files=""
+for d in "$HOME/.local/share/applications" /usr/local/share/applications /usr/share/applications; do
+	for f in "$d"/*.desktop; do
+		[ -f "$f" ] && grep -q "X-Ice2k-AdminTools" "$f" && files="$files
+$f"
+	done
+done
+[ -n "$files" ] || exit 0
+
+# Dateinamen ohne Leerzeichen (Freedesktop-Konvention)
+awk -v lang="$lang" -v short="$short" '
+function flush() {
+	if (file != "" && admin && !hidden && exec_ != "") {
+		n = (namel != "") ? namel : (names != "") ? names : name
+		if (n != "" && !(n in seen)) {
+			seen[n] = 1
+			gsub(/"/, "\\\"", n)
+			gsub(/ %[fFuUdDnNickvm]/, "", exec_)
+			gsub(/%[fFuUdDnNickvm]/, "", exec_)
+			if (icon == "") icon = "-"
+			print n "\t" "prog \"" n "\" \"" icon "\" " exec_
+		}
+	}
+	name = namel = names = exec_ = icon = ""; admin = hidden = 0; inentry = 0
+}
+FNR == 1 { flush(); file = FILENAME }
+/^\[/ { inentry = ($0 == "[Desktop Entry]"); next }
+!inentry { next }
+/^Name=/ { name = substr($0, 6) }
+index($0, "Name[" lang "]=") == 1 { namel = substr($0, length("Name[" lang "]=") + 1) }
+index($0, "Name[" short "]=") == 1 { names = substr($0, length("Name[" short "]=") + 1) }
+/^Exec=/ { exec_ = substr($0, 6) }
+/^Icon=/ { icon = substr($0, 6) }
+/^Categories=/ { if ($0 ~ /(=|;)X-Ice2k-AdminTools(;|$)/) admin = 1 }
+/^Hidden=true/ { hidden = 1 }
+END { flush() }
+' $(for d in "$HOME/.local/share/applications" /usr/local/share/applications /usr/share/applications; do [ -d "$d" ] && ls "$d"/*.desktop 2>/dev/null; done) /dev/null 2>/dev/null | LC_ALL=C sort -f | cut -f2-

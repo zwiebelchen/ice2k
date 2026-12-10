@@ -17,9 +17,15 @@ PreferFreetypeFonts=0
 # Show time in same format as Windows 2k/ME. Hover mouse for full date/time.
 #TimeFormat="%-I:%M %p"
 
-# You can change this to 32 if you have a high DPI screen
-# Left as 16 as there is no way in icewm to show the "main" menu in 32 and the sub-menus in 16 as per Windows - without editing source.
+# Submenus use MenuIconSize (16); the top level of the start menu uses
+# StartMenuIconSize (32) like Windows 2000 -- ice2k's IceWM supports both.
 #MenuIconSize=16
+StartMenuIconSize=32
+
+# Vertical banner at the left of the start menu ("Windows 2000 Server"),
+# anchored at the bottom; looked up in ~/.icewm unless given as a path.
+# startbanner-professional.png is the "Windows 2000 Professional" one.
+StartMenuBanner="startbanner-server.png"
 
 # This should be left as is unless you want to click to select a menu.
 MenuMouseTracking=1 

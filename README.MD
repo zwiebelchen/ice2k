@@ -36,6 +36,20 @@ I am not responsible for any kind of damage to your computer. You should
 probably not test this on your main computer for now, you can lose
 data (unlikely. however you are most likely to lose dotfiles)
 
+CHANGES IN THIS FORK (zwiebelchen/ice2k)
+- Start menu like Windows 2000: vertical banner at the left
+  (StartMenuBanner, "startbanner-server.png" or
+  "startbanner-professional.png"), 32 px icons in the top level and 16 px
+  in submenus (StartMenuIconSize) -- patched IceWM (ymenu.cc, wmprog.cc).
+- Start menu and desktop icon captions follow the session language
+  (menu.en/menu.de, lang/desktop-captions; switched at session start by
+  ~/.icewm/programs/sessionlang/sessionlang). Add a language by adding
+  menu.<lang> and a column in lang/desktop-captions.
+- "Programs > Administrative Tools" ("Verwaltung") lists every .desktop
+  file with the category X-Ice2k-AdminTools, e.g. the server tools from
+  https://github.com/zwiebelchen/dnsmgr.
+- Existing installations: ./update-startmenu.sh
+
 MAIN AUTHORS
 xcomposite (me)
 https://johnconnection.neocities.org/ (https://github.com/johnconnection )

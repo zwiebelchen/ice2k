@@ -156,6 +156,9 @@ public:
     virtual void updatePopup();
     virtual void refresh();
 
+    // ice2k: grosse Symbole und Banner nach StartMenuIconSize/StartMenuBanner
+    void applyStartMenuLook();
+
 private:
     YSMListener *smActionListener;
     YActionListener *wmActionListener;

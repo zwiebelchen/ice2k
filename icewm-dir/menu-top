@@ -3,7 +3,7 @@
 
 #menu "Favorite Programs" favorites {
 #prog "Set Programs Access and Defaults" galternatives galternatives
-prog "Windows Update_" update firefox https://toiletflusher.neocities.org/ice2k/downloads
+prog "Windows Update_" win2k-update firefox https://toiletflusher.neocities.org/ice2k/downloads
 #separator # ------------------------------------------------
 #prog "Mozilla Firefox_" firefox firefox-esr
 #prog "Internet Explorer_" chromium chromium

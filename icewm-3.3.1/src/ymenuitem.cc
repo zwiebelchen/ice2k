@@ -66,7 +66,9 @@ void YMenuItem::setIcon(ref<YIcon> icon) {
     fIcon = icon;
 }
 
-int YMenuItem::queryHeight(int &top, int &bottom, int &pad) {
+int YMenuItem::queryHeight(int &top, int &bottom, int &pad, unsigned iconSize) {
+    if (iconSize == 0)
+        iconSize = YIcon::menuSize();
     int height;
     if (isSeparator()) {
         top = 0;
@@ -75,9 +77,13 @@ int YMenuItem::queryHeight(int &top, int &bottom, int &pad) {
         height = LOOK(lookMetal | lookFlat) ? 3 : 4;
     } else {
         int fontHeight = max(16, int(menuFont ? menuFont->height() : 0) + 1);
-        int ih = max(fontHeight, int(YIcon::menuSize()));
+        int ih = max(fontHeight, int(iconSize));
 
-        if (LOOK(lookWarp4 | lookWin95)) {
+        if (iconSize >= 24) {
+            // grosse Symbole (Startmenue): Zeile = Symbolhoehe wie bei Windows
+            top = bottom = 0;
+            pad = 0;
+        } else if (LOOK(lookWarp4 | lookWin95)) {
             top = bottom = 0;
             pad = 1;
         } else if (LOOK(lookMetal | lookFlat)) {
@@ -99,9 +105,9 @@ int YMenuItem::queryHeight(int &top, int &bottom, int &pad) {
     return height;
 }
 
-int YMenuItem::getIconWidth() const {
+int YMenuItem::getIconWidth(unsigned iconSize) const {
     ref<YIcon> icon = getIcon();
-    return icon != null ? YIcon::menuSize(): 0;
+    return icon != null ? int(iconSize ? iconSize : YIcon::menuSize()) : 0;
 }
 
 int YMenuItem::getNameWidth() {

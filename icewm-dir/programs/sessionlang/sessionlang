@@ -1,0 +1,46 @@
+#!/bin/sh
+# sessionlang -- Startmenü und Desktopsymbole in der Sprache der Sitzung.
+#
+# Läuft beim Sitzungsstart (aus .Xsession bzw. ice2k-session), bevor IceWM
+# und idesk starten. Sprache aus $LC_ALL, $LC_MESSAGES oder $LANG; was es
+# für die Sprache nicht gibt, bleibt Englisch.
+#
+# - Startmenü: je Sprache eine Datei ~/.icewm/menu.<sprache>; die passende
+#   wird nach ~/.icewm/menu kopiert. Änderungen also in menu.<sprache>.
+# - Desktopsymbole: die Beschriftungen ("Caption:") in ~/.idesktop/*.lnk
+#   werden aus ~/.icewm/lang/desktop-captions gesetzt.
+
+dir="$HOME/.icewm"
+lang="${LC_ALL:-${LC_MESSAGES:-${LANG:-en}}}"
+lang=${lang%%.*}
+lang=${lang%%@*}
+
+# --- Startmenü
+for l in "$lang" "${lang%%_*}" en; do
+	if [ -f "$dir/menu.$l" ]; then
+		cmp -s "$dir/menu.$l" "$dir/menu" || cp "$dir/menu.$l" "$dir/menu"
+		break
+	fi
+done
+
+# --- Desktopsymbole
+table="$dir/lang/desktop-captions"
+[ -f "$table" ] && [ -d "$HOME/.idesktop" ] || exit 0
+col=$(awk -F'|' -v a="$lang" -v b="${lang%%_*}" '
+	/^#file\|/ { sub(/^#/, ""); for (i = 2; i <= NF; i++) { if ($i == a) { print i; exit } if ($i == b) c = i } print (c ? c : 2); exit }
+' "$table")
+[ -n "$col" ] || col=2
+grep -v '^#' "$table" | while IFS= read -r line; do
+	[ -n "$line" ] || continue
+	file=$(printf '%s\n' "$line" | cut -d'|' -f1)
+	caption=$(printf '%s\n' "$line" | cut -d'|' -f"$col")
+	lnk="$HOME/.idesktop/$file"
+	[ -f "$lnk" ] || continue
+	# Zeile "Caption:" (nicht die mit "!" abgeschalteten) ersetzen
+	tmp="$lnk.tmp.$$"
+	awk -v c="$caption" '
+		/^[ \t]*Caption:/ && !done { match($0, /^[ \t]*/); print substr($0, 1, RLENGTH) "Caption: " c "  "; done = 1; next }
+		{ print }
+	' "$lnk" > "$tmp" && { cmp -s "$tmp" "$lnk" && rm -f "$tmp" || mv "$tmp" "$lnk"; }
+done
+exit 0

@@ -146,6 +146,10 @@ XIV(bool, confirmLogout,                        true)
 XIV(bool, protectClientWindow,                  true)
 #endif
 XIV(int, MenuMaximalWidth,                      0)
+// ice2k: Startmenue wie Windows 2000 -- grosse Symbole in der obersten
+// Ebene und ein senkrechtes Banner links ("Windows 2000 Server").
+XIV(int, StartMenuIconSize,                     0)
+XSV(const char *, startMenuBanner,              0)
 XIV(int, EdgeResistance,                        32)
 XIV(int, snapDistance,                          8)
 XIV(int, pointerFocusDelay,                     200)
@@ -383,6 +387,7 @@ cfoption icewm_preferences[] = {
     OIV("MenuActivateDelay",                    &MenuActivateDelay, 0, 5000,    "Delay in ms before activating menu items"),
     OIV("SubmenuMenuActivateDelay",             &SubmenuActivateDelay, 0, 5000, "Delay in ms before activating menu submenus"),
     OIV("MenuMaximalWidth",                     &MenuMaximalWidth, 0, 16384,    "Maximal width of popup menus,  2/3 of the screen's width if set to zero"),
+    OIV("StartMenuIconSize",                    &StartMenuIconSize, 0, 128,     "Icon size in the top level of the start menu (0 = MenuIconSize)"),
     OBV("ToolTipIcon",                          &ToolTipIcon,                   "Show an application icon in toolbar and tray tooltips"),
     OIV("ToolTipDelay",                         &ToolTipDelay, 0, 5000,         "Delay in ms before tooltip window is displayed"),
     OIV("ToolTipTime",                          &ToolTipTime, 0, 60000,         "Time in ms before tooltip window is hidden (0 means never)"),
@@ -428,6 +433,7 @@ cfoption icewm_preferences[] = {
     OIV("NetWorkAreaBehaviour",                 &netWorkAreaBehaviour, 0, 2,    "NET_WORKAREA behaviour: 0 (single/multimonitor with STRUT information, like metacity), 1 (always full desktop), 2 (singlemonitor with STRUT, multimonitor without STRUT)"),
 ///    OSV("Theme",                                &themeName,                     "Theme name"),
     OSV("IconPath",                             &iconPath,                      "Icon search path (colon separated)"),
+    OSV("StartMenuBanner",                      &startMenuBanner,               "Image drawn vertically at the left of the start menu, anchored at the bottom"),
     OSV("IconThemes",                           &iconThemes,                    "Colon separated icon theme list with wildcard support. Minus prefix - can be used to exclude themes."),
     OSV("MailBoxPath",                          &mailBoxPath,                   "Colon separated paths of your mailboxes, otherwise $MAILPATH or $MAIL is used"),
     OSV("MailCommand",                          &mailCommand,                   "Command to run on mailbox"),

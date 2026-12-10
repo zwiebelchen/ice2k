@@ -3,6 +3,7 @@
 
 #include "ypopup.h"
 #include "ytimer.h"
+#include "yimage.h"
 
 class YAction;
 class YActionListener;
@@ -79,6 +80,11 @@ public:
     virtual bool handleTimer(YTimer *timer);
     virtual void raise();
 
+    // ice2k: Startmenue im Stil von Windows 2000
+    void setIconSize(unsigned size) { fIconSize = size; }
+    unsigned iconSize() const;
+    void setSideImage(ref<YImage> image);
+
 private:
     YObjectArray<YMenuItem> fItems;
     int selectedItem;
@@ -94,6 +100,11 @@ private:
     int submenuItem;
 
     GraphicsBuffer fGraphics;
+    unsigned fIconSize;
+    ref<YImage> fSideImage;
+    ref<YPixmap> fSidePixmap;
+    int sideWidth() const;
+    void paintSide(Graphics &g);
     ref<YPixmap> fGradient;
     ref<YPixmap> fMenusel;
 

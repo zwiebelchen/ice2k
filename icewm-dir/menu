@@ -1,6 +1,10 @@
 # This is the Win2k/ME theme IceWM's menu definition file.
 # Merge with your own menu file or
 # Place in $HOME/.icewm
+#
+# ice2k: there is one menu file per language (menu.en, menu.de, ...).
+# At session start ~/.icewm/programs/sessionlang/sessionlang copies the one
+# matching $LANG to ~/.icewm/menu -- edit menu.<language>, not menu.
 
 
 #prog "Add/Remove Programs" synaptic ~/.icewm/programs/sudo2k/sudo2k synaptic
@@ -14,7 +18,10 @@ separator
 # menuprog "prog" programs wmmenugen -parser:xdg /usr/share/applications
 
 # See /usr/share/icewm/menu for more examples on how to configure
-menu "Programs" programs {
+menu "_Programs" win2k-programs {
+	menu "Administrative Tools" folder {
+		includeprog ~/.icewm/programs/admintools/admintools
+	}
 	menu "Accessories" folder {
 		menu "Games" folder {
 			prog "Freecell" ace ace-freecell
@@ -61,25 +68,25 @@ menu "D_esktop" desktop {
 	#prog "Properties" "" "~/.icewm/programs/control/cpls-bin/wallswitcher/wallswitcher"
 	prog "Properties" "" desk.cpi
 }
-menu "_Documents" documents {
+menu "_Documents" win2k-documents {
 	prog "My Computer" computer xfe /
 	prog "My Documents" documents xfe
 }
-menu "_Settings" settings {
+menu "_Settings" win2k-settings {
 	#prog "Control Panel" settings sh -c "$HOME/.icewm/programs/control/control"
 	prog "Control Panel" settings control
 	#prog "IceWM Configuration" settings uxterm -e "nano ~/.icewm/preferences"
 	prog "Printers" printer xdg-open localhost:631/admin
 	menuprog "Monitors" computer icewm-menu-xrandr
 } 
-menu "Sear_ch" search {
+menu "Sear_ch" win2k-search {
 	prog "For Files..." search spacefm -f
 }
-prog "Help" help xman
-prog "Run..." run runbox
+prog "_Help" win2k-help xman
+prog "_Run..." win2k-run runbox
 separator
 #prog "Sh_ut Down..." shutdown ~/.icewm/programs/shutdown/shutdown
-prog "Sh_ut Down..." shutdown shutdlg
+prog "Sh_ut Down..." win2k-shutdown shutdlg
 
 #includeprog sh -c 'nohup xterm > /dev/null 2>&1 &'
 #includeprog sh -c 'yad --close-on-unfocus --mouse >/dev/null 2>&1 &'
