@@ -24,7 +24,8 @@ xfe_SOURCES = ../st/st.c \
 			  CommandWindow.cpp \
               Properties.cpp \
 			  Preferences.cpp \
-			  FilePanel.cpp \
+			  WebView.cpp \
+				 FilePanel.cpp \
 			  DirPanel.cpp \
 			  DirHistBox.cpp \
 			  PathLinker.cpp \

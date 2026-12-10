@@ -1,10 +1,11 @@
 #!/bin/sh
 # update-startmenu.sh -- bringt eine bestehende ice2k-Installation auf den
 # Stand mit Windows-2000-Startmenü (Banner, große Symbole, Verwaltung,
-# Sprache nach $LANG für Menü und Desktopsymbole).
+# Sprache nach $LANG für Menü und Desktopsymbole) und Explorer mit
+# Webansicht (linke Leiste wie beim Arbeitsplatz).
 #
 # Aufruf als normaler Benutzer im ice2k-Quellbaum: ./update-startmenu.sh
-# Baut und installiert IceWM neu und kopiert die neuen Dateien nach
+# Baut und installiert IceWM und Xfe neu und kopiert die neuen Dateien nach
 # ~/.icewm und ~/.Xsession; eigene Einstellungen (preferences, toolbar,
 # keys ...) bleiben unangetastet. Danach ab- und wieder anmelden.
 
@@ -25,6 +26,15 @@ echo "== IceWM bauen und installieren"
 	# asciidoctor und hat sich nicht geändert.
 	make -j"$(nproc)" -C src >/dev/null
 	sudo make -C src install >/dev/null
+)
+
+echo "== Xfe (Explorer) bauen und installieren"
+(
+	cd xfe-1.43.2
+	[ -x configure ] || autoreconf -vif >/dev/null
+	./configure >/dev/null
+	make -j"$(nproc)" >/dev/null
+	sudo make install >/dev/null
 )
 
 echo "== Dateien nach ~/.icewm"

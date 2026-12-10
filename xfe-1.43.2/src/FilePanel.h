@@ -40,6 +40,8 @@ protected:
     FXLabel*               locationlabel;
     FXLabel*               filterlabel;
     FXLabel*               webviewtext;
+    class WebView*         webview = NULL;   // linke Leiste wie Windows 2000
+    void updateWebView();
     FXHorizontalSeparator* panelsep;
     FXButton*               activeicon;
     FXString               name;
@@ -167,6 +169,7 @@ public:
         ID_PKG_INSTALL,
         ID_PKG_UNINSTALL,
 #endif
+        ID_WEBVIEW_LINK,
         ID_LAST,
     };
 public:
@@ -182,6 +185,7 @@ public:
     long onCmdPaste(FXObject*, FXSelector, void*);
     long onCmdDirectoryUp(FXObject*, FXSelector, void*);
     long onCmdGoHome(FXObject*, FXSelector, void*);
+    long onCmdWebViewLink(FXObject*, FXSelector, void*);
     long onCmdGoTrash(FXObject*, FXSelector, void*);
     long onCmdEdit(FXObject*, FXSelector, void*);
     long onCmdCompare(FXObject*, FXSelector, void*);

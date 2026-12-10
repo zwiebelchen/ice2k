@@ -31,6 +31,9 @@
 #include "CommandWindow.h"
 #include "ExecuteBox.h"
 #include "PathLinker.h"
+#include "WebView.h"
+#include <sys/statvfs.h>
+#include <vector>
 #include "FilePanel.h"
 #include <string>
 #include <iostream>
@@ -134,6 +137,7 @@ FXDEFMAP(FilePanel) FilePanelMap[] =
     FXMAPFUNC(SEL_CLICKED, FilePanel::ID_FILELIST, FilePanel::onCmdItemClicked),
     FXMAPFUNC(SEL_FOCUSIN, FilePanel::ID_FILELIST, FilePanel::onCmdFocus),
     FXMAPFUNC(SEL_UPDATE, FilePanel::ID_STATUS, FilePanel::onUpdStatus),
+    FXMAPFUNC(SEL_COMMAND, FilePanel::ID_WEBVIEW_LINK, FilePanel::onCmdWebViewLink),
     FXMAPFUNC(SEL_UPDATE, FilePanel::ID_DIRECTORY_UP, FilePanel::onUpdUp),
     FXMAPFUNC(SEL_UPDATE, FilePanel::ID_COPY_CLIPBOARD, FilePanel::onUpdMenu),
     FXMAPFUNC(SEL_UPDATE, FilePanel::ID_CUT_CLIPBOARD, FilePanel::onUpdMenu),
@@ -216,45 +220,11 @@ FilePanel::FilePanel(FXWindow* owner, const char* nm, FXComposite* p, DirPanel* 
 
     FXHorizontalFrame* cont2 = new FXHorizontalFrame(cont, LAYOUT_FILL_Y|LAYOUT_FILL_X|FRAME_SUNKEN|FRAME_THICK, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
-    if(webviewxp)
+    // Linke Leiste ("Webansicht") wie in Windows 2000; abschaltbar über
+    // [SETTINGS] webview=0 in der xferc.
+    if (getApp()->reg().readUnsignedEntry("SETTINGS", "webview", true))
     {
-    FXVerticalFrame* webview = new FXVerticalFrame(cont2, LAYOUT_FIX_WIDTH|LAYOUT_FILL_Y, 0, 0, 210, 0, 0, 0, 0, 0);
-    webview->setBackColor(getApp()->getBackColor());
-
-    //xpWebviewHeader(webview, "test", getApp()->getBaseColor());
-
-    FXLabel* webviewbg = new FXLabel(webview, "", webviewxp, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-    webviewbg->setBackColor(getApp()->getBackColor());
-/*    } else {
-
-    if(webviewbgicon)
-    {
-    FXVerticalFrame* webview = new FXVerticalFrame(cont2, LAYOUT_FIX_WIDTH|LAYOUT_FILL_Y, 0, 0, 200, 0, 0, 0, 0, 0);
-    webview->setBackColor(getApp()->getBackColor());
-
-    FXLabel* webviewbg = new FXLabel(webview, "", webviewbgicon, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-    webviewbg->setBackColor(getApp()->getBackColor());
-
-    webviewtext = new FXLabel(webview, "Folder", 0, 0, 10, 100, 0, 0, 10, 10, 0, 0);
-    webviewtext->setBackColor(getApp()->getBackColor());
-
-    std::cout << webviewtext;
-    std::cout << "\n";
-
-
-    FXHorizontalFrame* webviewsep = new FXHorizontalFrame(webview, LAYOUT_FIX_WIDTH|LAYOUT_FIX_HEIGHT, 0, 0, 184, 2);
-    webviewsep->setBackColor(FXRGB(102,153,204));
-
-    //std::string iconbg = "test";
-    //std::string* ptr = &iconbg;
-
-    //FXEvent *ev=(FXEvent*)ptr;
-    //FXDCWindow dc(webviewbg,ev);
-    //dc.drawIcon(webviewbgicon,10,10);
-
-    FXLabel* webviewicon = new FXLabel(webview, "", bigfoldericon, LAYOUT_FIX_X|LAYOUT_FIX_Y, 16, 16, 0, 0, 0, 0, 0, 0);
-    webviewicon->setBackColor(FXRGBA(255,255,255,0));
-    } */
+        webview = new WebView(cont2, this, FilePanel::ID_WEBVIEW_LINK, LAYOUT_FIX_WIDTH|LAYOUT_FILL_Y, 170);
     }
 
     list = new FileList(owner, cont2, this, ID_FILELIST, showthumbs, options);
@@ -1543,6 +1513,176 @@ long FilePanel::onCmdGoHome(FXObject* sender, FXSelector sel, void* ptr)
     current->updatePath();
     updateLocation();
     return(1);
+}
+
+
+// Verweis in der linken Leiste ("Siehe auch:") angeklickt
+long FilePanel::onCmdWebViewLink(FXObject*, FXSelector, void* ptr)
+{
+    FXString dir = *(FXString*)ptr;
+    list->setDirectory(dir);
+    list->setFocus();
+    dirpanel->setDirectory(dir, true);
+    updatePath();
+    updateLocation();
+    return(1);
+}
+
+
+// Großes Symbol aus dem Symbolthema von ice2k (LinXP), sonst NULL
+static FXIcon* webViewThemeIcon(FXApp* app, const char* rel)
+{
+    static FXIconSource* source = NULL;
+    static FXStringDict* seen = NULL;      // Pfad -> geladen (Index in icons)
+    static std::vector<FXIcon*> icons;
+    FXString path = FXSystem::getHomeDirectory() + "/.icons/LinXP/" + rel;
+    if (!FXStat::exists(path))
+    {
+        path = FXString("/usr/share/icons/LinXP/") + rel;
+        if (!FXStat::exists(path))
+        {
+            return(NULL);
+        }
+    }
+    if (!source)
+    {
+        source = new FXIconSource(app);
+        seen = new FXStringDict;
+    }
+    const char* idx = seen->find(path.text());
+    if (idx)
+    {
+        return(icons[atoi(idx)]);
+    }
+    FXIcon* icon = source->loadIconFile(path);
+    if (icon)
+    {
+        icon->blend(FXRGB(255, 255, 255));
+        icon->create();
+    }
+    FXString n;
+    n.format("%d", (int)icons.size());
+    icons.push_back(icon);
+    seen->insert(path.text(), n.text());
+    return(icon);
+}
+
+
+// Angaben für die linke Leiste zusammenstellen
+void FilePanel::updateWebView()
+{
+    if (!webview)
+    {
+        return;
+    }
+    WebView::Info i;
+    i.path = list->getDirectory();
+    FXString home = FXSystem::getHomeDirectory();
+    i.isRoot = (i.path == ROOTDIR);
+    i.isHome = (i.path == home);
+
+    if (i.isRoot)
+    {
+        i.title = _("My Computer");
+        i.description = _("Shows the files and folders on the computer.");
+        i.icon = webViewThemeIcon(getApp(), "devices/32/computer.png");
+        if (!i.icon)
+        {
+            i.icon = bigharddiskicon;
+        }
+    }
+    else if (i.isHome)
+    {
+        i.title = _("My Documents");
+        i.icon = webViewThemeIcon(getApp(), "places/32/folder_documents.png");
+        if (!i.icon)
+        {
+            i.icon = bigfoldericon;
+        }
+    }
+    else
+    {
+        i.title = FXPath::name(i.path);
+        i.icon = bigfoldericon;
+    }
+
+    // Einhängepunkt (anderes Gerät als das Elternverzeichnis): Kapazität
+    if (!i.isRoot)
+    {
+        struct stat st, pst;
+        if (stat(i.path.text(), &st) == 0 && stat(FXPath::upLevel(i.path).text(), &pst) == 0 && st.st_dev != pst.st_dev)
+        {
+            struct statvfs vfs;
+            if (statvfs(i.path.text(), &vfs) == 0 && vfs.f_blocks > 0)
+            {
+                i.isMount = true;
+                i.icon = bigharddiskicon;
+                i.capacity = (FXulong)vfs.f_blocks * vfs.f_frsize;
+                i.avail = (FXulong)vfs.f_bavail * vfs.f_frsize;
+                i.used = i.capacity - (FXulong)vfs.f_bfree * vfs.f_frsize;
+            }
+        }
+    }
+
+    // Markierung (ohne "..")
+    int     first = -1;
+    FXulong total = 0;
+    for (int u = 0; u < list->getNumItems(); u++)
+    {
+        if (!list->isItemSelected(u) || list->getItemFilename(u) == "..")
+        {
+            continue;
+        }
+        if (first < 0)
+        {
+            first = u;
+        }
+        i.selected++;
+        if (!list->isItemDirectory(u))
+        {
+            total += list->getItemFileSize(u);
+        }
+    }
+    char buf[64];
+    if (i.selected > 0)
+    {
+        // Kapazität nur für ein markiertes Laufwerk, nicht für den Ordner
+        i.isMount = false;
+        i.capacity = i.used = i.avail = 0;
+    }
+    if (i.selected == 1 && list->isItemDirectory(first))
+    {
+        // Markierter Einhängepunkt: Kapazität wie beim Laufwerk im Arbeitsplatz
+        FXString    sp = list->getItemPathname(first);
+        struct stat st, pst;
+        struct statvfs vfs;
+        if (!list->isItemLink(first) && stat(sp.text(), &st) == 0 && stat(i.path.text(), &pst) == 0 &&
+            st.st_dev != pst.st_dev && statvfs(sp.text(), &vfs) == 0 && vfs.f_blocks > 0)
+        {
+            i.isMount = true;
+            i.capacity = (FXulong)vfs.f_blocks * vfs.f_frsize;
+            i.avail = (FXulong)vfs.f_bavail * vfs.f_frsize;
+            i.used = i.capacity - (FXulong)vfs.f_bfree * vfs.f_frsize;
+        }
+    }
+    if (i.selected == 1)
+    {
+        FXString text = list->getItemText(first);
+        i.selName = list->getItemFilename(first);
+        i.selType = text.section('\t', 2);
+        i.selDate = text.section('\t', 4);
+        if (!list->isItemDirectory(first))
+        {
+            snprintf(buf, sizeof(buf), "%llu", (unsigned long long)list->getItemFileSize(first));
+            i.selSize = ::hSize(buf);
+        }
+    }
+    else if (i.selected > 1 && total > 0)
+    {
+        snprintf(buf, sizeof(buf), "%llu", (unsigned long long)total);
+        i.selTotal = ::hSize(buf);
+    }
+    webview->setInfo(i);
 }
 
 
@@ -6240,6 +6380,8 @@ long FilePanel::onCmdDirUsage(FXObject* o, FXSelector, void*)
 // Update the status bar and the path linker
 long FilePanel::onUpdStatus(FXObject* sender, FXSelector, void*)
 {
+    updateWebView();
+
     // Update the status bar
     int      item = -1;
     FXString str, linkto;

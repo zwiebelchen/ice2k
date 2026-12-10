@@ -6055,3 +6055,40 @@ msgstr "Ein einfacher Paketmanager für Xfe"
 #, fuzzy
 #~ msgid "2Can't rename to target %s: %s"
 #~ msgstr "Kann nicht nach Ziel %s umbenennen: %s"
+
+#: src/WebView.cpp src/FilePanel.cpp
+msgid "My Computer"
+msgstr "Arbeitsplatz"
+
+#: src/WebView.cpp src/FilePanel.cpp
+msgid "My Documents"
+msgstr "Eigene Dateien"
+
+#: src/WebView.cpp
+msgid "Network Places"
+msgstr "Netzwerkumgebung"
+
+#: src/WebView.cpp
+msgid "See also:"
+msgstr "Siehe auch:"
+
+#: src/WebView.cpp
+msgid "Select an item to view its description."
+msgstr "Markieren Sie ein Objekt, um seine Beschreibung anzuzeigen."
+
+#: src/FilePanel.cpp
+msgid "Shows the files and folders on the computer."
+msgstr "Zeigt Dateien und Ordner auf dem Computer an."
+
+#: src/WebView.cpp
+msgid "Capacity:"
+msgstr "Kapazität:"
+
+#: src/WebView.cpp
+msgid "Modified:"
+msgstr "Geändert am:"
+
+#: src/WebView.cpp
+#, c-format
+msgid "%d items selected."
+msgstr "%d Objekte ausgewählt."

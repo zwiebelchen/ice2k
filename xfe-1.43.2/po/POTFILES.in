@@ -9,6 +9,7 @@ src/MessageBox.cpp
 src/IconList.cpp
 src/FileList.cpp
 src/FilePanel.cpp
+src/WebView.cpp
 src/Bookmarks.cpp
 src/CommandWindow.cpp
 src/HistInputDialog.cpp

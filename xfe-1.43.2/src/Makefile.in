@@ -157,7 +157,7 @@ am__xfe_SOURCES_DIST = ../st/st.c icons.cpp xfeutils.cpp \
 	IconList.cpp FileList.cpp FileDialog.cpp DirList.cpp \
 	DialogBox.cpp MessageBox.cpp Bookmarks.cpp HistInputDialog.cpp \
 	InputDialog.cpp OverwriteBox.cpp ExecuteBox.cpp TextWindow.cpp \
-	CommandWindow.cpp Properties.cpp Preferences.cpp FilePanel.cpp \
+	CommandWindow.cpp Properties.cpp Preferences.cpp WebView.cpp FilePanel.cpp \
 	DirPanel.cpp DirHistBox.cpp PathLinker.cpp \
 	BrowseInputDialog.cpp ArchInputDialog.cpp FontDialog.cpp \
 	TextLabel.cpp Keybindings.cpp KeybindingsDialog.cpp \
@@ -183,7 +183,7 @@ am_xfe_OBJECTS = ../st/st.$(OBJEXT) icons.$(OBJEXT) xfeutils.$(OBJEXT) \
 	HistInputDialog.$(OBJEXT) InputDialog.$(OBJEXT) \
 	OverwriteBox.$(OBJEXT) ExecuteBox.$(OBJEXT) \
 	TextWindow.$(OBJEXT) CommandWindow.$(OBJEXT) \
-	Properties.$(OBJEXT) Preferences.$(OBJEXT) FilePanel.$(OBJEXT) \
+	Properties.$(OBJEXT) Preferences.$(OBJEXT) WebView.$(OBJEXT) FilePanel.$(OBJEXT) \
 	DirPanel.$(OBJEXT) DirHistBox.$(OBJEXT) PathLinker.$(OBJEXT) \
 	BrowseInputDialog.$(OBJEXT) ArchInputDialog.$(OBJEXT) \
 	FontDialog.$(OBJEXT) TextLabel.$(OBJEXT) Keybindings.$(OBJEXT) \
@@ -288,7 +288,7 @@ am__depfiles_remade = ../libsn/$(DEPDIR)/sn-common.Po \
 	./$(DEPDIR)/Properties.Po ./$(DEPDIR)/SearchPanel.Po \
 	./$(DEPDIR)/SearchWindow.Po ./$(DEPDIR)/StringList.Po \
 	./$(DEPDIR)/TextLabel.Po ./$(DEPDIR)/TextWindow.Po \
-	./$(DEPDIR)/WriteWindow.Po ./$(DEPDIR)/XFileExplorer.Po \
+	./$(DEPDIR)/WebView.Po ./$(DEPDIR)/WriteWindow.Po ./$(DEPDIR)/XFileExplorer.Po \
 	./$(DEPDIR)/XFileImage.Po ./$(DEPDIR)/XFilePackage.Po \
 	./$(DEPDIR)/XFileWrite.Po ./$(DEPDIR)/icons.Po \
 	./$(DEPDIR)/main.Po ./$(DEPDIR)/startupnotification.Po \
@@ -530,7 +530,7 @@ xfe_SOURCES = ../st/st.c icons.cpp xfeutils.cpp \
 	IconList.cpp FileList.cpp FileDialog.cpp DirList.cpp \
 	DialogBox.cpp MessageBox.cpp Bookmarks.cpp HistInputDialog.cpp \
 	InputDialog.cpp OverwriteBox.cpp ExecuteBox.cpp TextWindow.cpp \
-	CommandWindow.cpp Properties.cpp Preferences.cpp FilePanel.cpp \
+	CommandWindow.cpp Properties.cpp Preferences.cpp WebView.cpp FilePanel.cpp \
 	DirPanel.cpp DirHistBox.cpp PathLinker.cpp \
 	BrowseInputDialog.cpp ArchInputDialog.cpp FontDialog.cpp \
 	TextLabel.cpp Keybindings.cpp KeybindingsDialog.cpp \
@@ -786,6 +786,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/StringList.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/TextLabel.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/TextWindow.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/WebView.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/WriteWindow.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/XFileExplorer.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/XFileImage.Po@am__quote@ # am--include-marker
@@ -1003,6 +1004,7 @@ distclean: distclean-am
 	-rm -f ./$(DEPDIR)/StringList.Po
 	-rm -f ./$(DEPDIR)/TextLabel.Po
 	-rm -f ./$(DEPDIR)/TextWindow.Po
+	-rm -f ./$(DEPDIR)/WebView.Po
 	-rm -f ./$(DEPDIR)/WriteWindow.Po
 	-rm -f ./$(DEPDIR)/XFileExplorer.Po
 	-rm -f ./$(DEPDIR)/XFileImage.Po
@@ -1096,6 +1098,7 @@ maintainer-clean: maintainer-clean-am
 	-rm -f ./$(DEPDIR)/StringList.Po
 	-rm -f ./$(DEPDIR)/TextLabel.Po
 	-rm -f ./$(DEPDIR)/TextWindow.Po
+	-rm -f ./$(DEPDIR)/WebView.Po
 	-rm -f ./$(DEPDIR)/WriteWindow.Po
 	-rm -f ./$(DEPDIR)/XFileExplorer.Po
 	-rm -f ./$(DEPDIR)/XFileImage.Po
