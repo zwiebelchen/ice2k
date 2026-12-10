@@ -34,7 +34,7 @@ clean:
 	rm -f res/foxres.h $(OBJECTS) $(EXECUTABLE)
 
 install: $(EXECUTABLE)
-	cp runbox $(PREFIX)/bin/runbox
+	install -D -m 755 runbox $(PREFIX)/bin/runbox
 
 uninstall:
 	rm -f $(PREFIX)/bin/runbox

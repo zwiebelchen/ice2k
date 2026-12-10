@@ -35,7 +35,7 @@ clean:
 	rm -f res/foxres.h res/foxres.cpp $(OBJECTS) $(EXECUTABLE)
 
 install: $(EXECUTABLE)
-	cp $(EXECUTABLE) $(PREFIX)/bin/$(EXECUTABLE)
+	install -D -m 755 $(EXECUTABLE) $(PREFIX)/bin/$(EXECUTABLE)
 
 uninstall:
 	rm -f $(PREFIX)/bin/$(EXECUTABLE)
