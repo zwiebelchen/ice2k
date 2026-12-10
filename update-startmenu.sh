@@ -32,7 +32,13 @@ echo "== IceWM bauen und installieren"
 echo "== Xfe (Explorer) bauen und installieren"
 (
 	cd xfe-1.43.2
-	[ -x configure ] || autoreconf -vif >/dev/null
+	# Die erzeugten Autotools-Dateien liegen im Repo. Nach git pull können
+	# Makefile.am & Co. zufällig neuer sein; dann will make automake in der
+	# Version des Repos aufrufen. Zeitstempel in der richtigen Reihenfolge
+	# setzen, damit nichts neu erzeugt werden muss.
+	touch -d '-4 min' configure.ac $(find . -name Makefile.am) $(find . -name '*.m4' ! -name aclocal.m4)
+	touch -d '-3 min' aclocal.m4
+	touch -d '-2 min' configure config.h.in $(find . -name Makefile.in)
 	./configure >/dev/null
 	make -j"$(nproc)" >/dev/null
 	sudo make install >/dev/null
