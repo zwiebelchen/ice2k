@@ -4,13 +4,13 @@ CC = gcc
 C++ = g++
 
 CFLAGS = -g -Wall -c --std=c99
-CPPFLAGS = -g -Wall -c --std=c++98
+CPPFLAGS = -g -Wall -c --std=c++17
 LDFLAGS = `fox-config --libs` -lctl32 -li2kbrand
 
 PREFIX=/usr/local
 
-SOURCES = ncpastat.cpp
-OBJECTS = ncpastat.o res/foxres.o
+SOURCES = ncpastat.cpp lanprop.cpp
+OBJECTS = ncpastat.o lanprop.o res/foxres.o
 ICONS = res/*.png res/ncpa/*.png res/xpncpa/*.png
 EXECUTABLE = ncpastat
 
@@ -18,7 +18,7 @@ CPPFLAGS += `fox-config --cflags`
 
 all: $(EXECUTABLE)
 
-$(OBJECTS): res/foxres.h res/foxres.cpp
+$(OBJECTS): res/foxres.h res/foxres.cpp lanprop.h
 
 # generate icon resources
 res/foxres.h: $(ICONS)

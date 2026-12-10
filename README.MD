@@ -62,6 +62,16 @@ CHANGES IN THIS FORK (zwiebelchen/ice2k)
   (xdg-user-dir DESKTOP, else ~/Desktop). IceWM passes left/right clicks
   on the root window to it via _WIN_DESKTOP_BUTTON_PROXY (patched
   wmmgr.cc, UseRootButtons=2 in prefoverride).
+- Network connection status (ncpastat): "Properties" opens "Local Area
+  Connection Properties" (adapter, components, description) and from
+  there "Internet Protocol (TCP/IP) Properties" with the Windows IP
+  address control (obtain automatically / use the following address,
+  gateway, DNS servers) and "Advanced" (several addresses and gateways,
+  DNS server order, DNS suffix) -- control/ncpastat/lanprop.cpp. Applied
+  with one i2ksudo call: ifupdown (/etc/network/interfaces[.d], dhcpcd
+  block in /etc/dhcpcd.conf for own DNS servers with DHCP) or nmcli if
+  NetworkManager manages the card. On a domain controller (ice2k-dcpromo)
+  /etc/hosts is updated and samba-ad-dc restarted afterwards.
 - "cmd" (Run dialog, Start > Programs > Accessories > Command Prompt):
   xterm like the Windows 2000 console -- 8x12 raster font (winvga-12),
   light grey on black, 80x25, title "C:\\WINNT\\system32\\cmd.exe", the

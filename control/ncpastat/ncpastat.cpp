@@ -14,6 +14,8 @@
 #include <pwd.h>
 
 #include "res/foxres.h"
+#include "lanprop.h"
+int lanpropSelftest(int argc, char** argv);
 char iftraypath[PATH_MAX] = {0};
 
 struct interfaceValues {
@@ -158,6 +160,7 @@ public:
 	long onCmdAccept(FXObject*, FXSelector, void*);
 	long onCmdDisable(FXObject*, FXSelector, void*);
 	long onCmdWLAN(FXObject*, FXSelector, void*);
+	long onCmdProps(FXObject*, FXSelector, void*);
 
 
 	long onTimeout(FXObject*, FXSelector, void*);
@@ -169,6 +172,7 @@ public:
 		ID_ACCEPT = FXMainWindow::ID_LAST,
 		ID_DISABLE,
 		ID_WLAN,
+		ID_PROPS,
 		ID_TIMEOUT,
 		ID_LAST
 	};
@@ -184,6 +188,7 @@ FXDEFMAP(NCPAStatWindow) NCPAStatWindowMap[] = {
 	FXMAPFUNC(SEL_COMMAND,           NCPAStatWindow::ID_ACCEPT,  NCPAStatWindow::onCmdAccept),
 	FXMAPFUNC(SEL_COMMAND,           NCPAStatWindow::ID_DISABLE,  NCPAStatWindow::onCmdDisable),
 	FXMAPFUNC(SEL_COMMAND,           NCPAStatWindow::ID_WLAN,     NCPAStatWindow::onCmdWLAN),
+	FXMAPFUNC(SEL_COMMAND,           NCPAStatWindow::ID_PROPS,    NCPAStatWindow::onCmdProps),
 
 
 	FXMAPFUNC(SEL_TIMEOUT,           NCPAStatWindow::ID_TIMEOUT,  NCPAStatWindow::onTimeout),
@@ -329,8 +334,10 @@ NCPAStatWindow::NCPAStatWindow(FXApp *a) : FXMainWindow(a, "Network Properties",
 			0,0,0,0, 0,0,0,0, 4,4);
 
 
+	// "Eigenschaften": war mit FXDialogBox::ID_ACCEPT verdrahtet, das dieses
+	// Fenster nicht kennt -- der Knopf tat nichts.
 	new FXButton(btnleftcont, "&Properties", NULL, this,
-			FXDialogBox::ID_ACCEPT,
+			ID_PROPS,
 			BUTTON_NORMAL|BUTTON_DEFAULT|BUTTON_INITIAL,
 			0,0,0,0, 12, 12);
 	disablebtn = new FXButton(btnleftcont, "&Disable", NULL, this,
@@ -420,6 +427,11 @@ long NCPAStatWindow::onCmdDisable(FXObject*, FXSelector, void*) {
 	return 1;
 }
 
+
+long NCPAStatWindow::onCmdProps(FXObject*, FXSelector, void*) {
+	showLanProperties(this, ifvalues.ifname, ico_ncpa_lan, showicon);
+	return 1;
+}
 
 long NCPAStatWindow::onCmdWLAN(FXObject*, FXSelector, void*) {
 	pid_t pid = vfork();
@@ -611,6 +623,9 @@ int getHomeDir(char* buf, size_t len) {
 }
 
 int main(int argc, char *argv[]) {
+	if (argc > 1 && strcmp(argv[1], "--selftest-interfaces") == 0)
+		return lanpropSelftest(argc, argv);
+
 	FXApp application("NCPAStat", "I2KProject");
 	//mainIcon = new FXPNGIcon(&application, resico_mainicon);
 

@@ -6,8 +6,8 @@
 # "Ausführen" auf Deutsch, wenn $LANG deutsch ist.
 #
 # Aufruf als normaler Benutzer im ice2k-Quellbaum: ./update-startmenu.sh
-# Baut und installiert IceWM, Xfe, i2kwelcome, runbox, cmd, i2kdesk, msgina
-# und i2ksudo neu und kopiert die neuen Dateien nach ~/.icewm und
+# Baut und installiert IceWM, Xfe, i2kwelcome, runbox, cmd, i2kdesk, msgina,
+# i2ksudo und ncpastat neu und kopiert die neuen Dateien nach ~/.icewm und
 # ~/.Xsession (icewm-dir/programs/sessionupdate); eigene Einstellungen
 # (preferences, toolbar, keys ...) bleiben unangetastet. Liegt in /etc/skel
 # eine ice2k-Vorlage (ice2k-logon), wird sie ebenfalls erneuert; andere
@@ -49,7 +49,7 @@ echo "== Xfe (Explorer) bauen und installieren"
 )
 
 echo "== Erste Schritte, Ausführen, Eingabeaufforderung, Desktop (i2kdesk) und Strg+Alt+Entf bauen und installieren"
-for d in welcome rundlg cmd shell/i2kdesk msgina i2ksudo; do
+for d in welcome rundlg cmd shell/i2kdesk msgina i2ksudo control/ncpastat; do
 	(
 		cd "$d"
 		make clean >/dev/null
@@ -62,7 +62,7 @@ done
 # Nach dem Installieren auf den Stand im Repo zurücksetzen, damit das
 # nächste "git pull" nicht an lokalen Änderungen scheitert.
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-	git checkout -- xfe-1.43.2 welcome rundlg msgina i2ksudo 2>/dev/null || true
+	git checkout -- xfe-1.43.2 welcome rundlg msgina i2ksudo control/ncpastat 2>/dev/null || true
 fi
 
 # Stand der Vorlage: "<Commit-Zeit> <Commit>" -- ice2k-session vergleicht
