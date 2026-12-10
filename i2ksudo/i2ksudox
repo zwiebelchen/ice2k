@@ -24,6 +24,13 @@ done
 
 PATH="$OLDPATH"
 
+# "exec": sudo ersetzt dieses Skript. Ohne Terminal merkt sich sudo das
+# Passwort pro Elternprozess (timestamp_type=tty -> ppid). Liefe sudo als
+# Kind dieses Skripts, wäre der Elternprozess bei jedem Aufruf eine neue
+# Shell -- das Passwort würde nie gemerkt und jede einzelne Root-Aktion
+# fragte erneut. Mit exec ist das aufrufende Programm der Elternprozess:
+# einmal pro Programm fragen, dann gilt der sudo-Zeitstempel.
+
 SUDO_ASKPASS="PUTPREFIXHERE/libexec/ice2k/i2ksudo-askpass" SUDO_PROMPT='%h\%p' SUDO_COMMAND="Program: $WHICHPROG
-Command: $*" XAUTHORITY="$(xauth info | head -n 1 | cut -c 23-)" sudo -A "$@"
+Command: $*" XAUTHORITY="$(xauth info | head -n 1 | cut -c 23-)" exec sudo -A "$@"
 
