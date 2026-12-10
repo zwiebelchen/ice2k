@@ -2,10 +2,11 @@
 # update-startmenu.sh -- bringt eine bestehende ice2k-Installation auf den
 # Stand mit Windows-2000-Startmenü (Banner, große Symbole, Verwaltung,
 # Sprache nach $LANG für Menü und Desktopsymbole) und Explorer mit
-# Webansicht (linke Leiste wie beim Arbeitsplatz).
+# Webansicht (linke Leiste wie beim Arbeitsplatz); "Erste Schritte" und
+# "Ausführen" auf Deutsch, wenn $LANG deutsch ist.
 #
 # Aufruf als normaler Benutzer im ice2k-Quellbaum: ./update-startmenu.sh
-# Baut und installiert IceWM und Xfe neu und kopiert die neuen Dateien nach
+# Baut und installiert IceWM, Xfe, i2kwelcome und runbox neu und kopiert die neuen Dateien nach
 # ~/.icewm und ~/.Xsession; eigene Einstellungen (preferences, toolbar,
 # keys ...) bleiben unangetastet. Danach ab- und wieder anmelden.
 
@@ -36,6 +37,23 @@ echo "== Xfe (Explorer) bauen und installieren"
 	make -j"$(nproc)" >/dev/null
 	sudo make install >/dev/null
 )
+
+echo "== Erste Schritte (i2kwelcome) und Ausführen (runbox) bauen und installieren"
+for d in welcome rundlg; do
+	(
+		cd "$d"
+		make clean >/dev/null
+		make >/dev/null
+		sudo make install >/dev/null
+	)
+done
+
+# Im Repo sind auch Build-Erzeugnisse eingecheckt (Makefiles, Programme).
+# Nach dem Installieren auf den Stand im Repo zurücksetzen, damit das
+# nächste "git pull" nicht an lokalen Änderungen scheitert.
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+	git checkout -- xfe-1.43.2 welcome rundlg 2>/dev/null || true
+fi
 
 echo "== Dateien nach ~/.icewm"
 mkdir -p ~/.icewm/programs ~/.icewm/icons

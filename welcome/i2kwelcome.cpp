@@ -5,6 +5,7 @@
 #include <pwd.h>
 #include <unistd.h>
 #include <sys/types.h>
+#include <string.h>
 // #include <ice2k/comctl32.h>
 
 #include "res/foxres.h"
@@ -23,6 +24,22 @@ FXFont* normalfont;
 FXFont* smallfont;
 
 int runwelcome = 0;
+
+// Sprache nach LC_ALL / LC_MESSAGES / LANG (de* = Deutsch, sonst Englisch)
+static int german = 0;
+static int detectGerman() {
+	const char* v = getenv("LC_ALL");
+	if (!v || !*v) v = getenv("LC_MESSAGES");
+	if (!v || !*v) v = getenv("LANG");
+	return v && strncmp(v, "de", 2) == 0;
+}
+#define TR(en, de) (german ? (de) : (en))
+
+FXImage* img_welcome_de;
+
+// Tastenkürzel der drei Leisten und von "Beenden"/"Exit"
+static char key_bar[3];
+static char key_exit;
 
 #define BACKCOLOR FXRGB(255,255,255)
 #define SIDECOLOR FXRGB(166,202,240)
@@ -128,7 +145,7 @@ FXDEFMAP(WelcomeWindow) WelcomeWindowMap[] = {
 
 FXIMPLEMENT(WelcomeWindow, FXMainWindow, WelcomeWindowMap, ARRAYNUMBER(WelcomeWindowMap));
 
-WelcomeWindow::WelcomeWindow(FXApp *a) : FXMainWindow(a, "Getting Started with Windows 2000", ico_mainicon, NULL, DECOR_MENU|DECOR_BORDER|DECOR_CLOSE|DECOR_TITLE|DECOR_MINIMIZE, 0,0,0,0) {
+WelcomeWindow::WelcomeWindow(FXApp *a) : FXMainWindow(a, TR("Getting Started with Windows 2000", "Erste Schritte bei Windows 2000"), ico_mainicon, NULL, DECOR_MENU|DECOR_BORDER|DECOR_CLOSE|DECOR_TITLE|DECOR_MINIMIZE, 0,0,0,0) {
 	btnhover = 0;
 	titlefont = new FXFont(getApp(), "Tahoma", 12, FXFont::Bold);
 	boldfont = new FXFont(getApp(), "Tahoma", 8, FXFont::Bold);
@@ -141,7 +158,7 @@ WelcomeWindow::WelcomeWindow(FXApp *a) : FXMainWindow(a, "Getting Started with W
 	FXVerticalFrame* cont2 = new FXVerticalFrame(cont, LAYOUT_FILL_Y, 0,0, 0,0, 0,0,0,0, 0,0);
 
 	leftcanvas = new FXCanvas(cont2, this, ID_LEFTCANVAS, LAYOUT_FIX_WIDTH|LAYOUT_FIX_HEIGHT, 0,0,179,0);
-	chk = new FXCheckButton(cont2, "&Show this screen at startup.", NULL, 0,
+	chk = new FXCheckButton(cont2, TR("&Show this screen at startup.", "Diesen Dialog beim Start &anzeigen"), NULL, 0,
 		CHECKBUTTON_NORMAL|LAYOUT_FILL_X|JUSTIFY_LEFT|LAYOUT_BOTTOM, 0,0,0,0, 8,8,4,6);
 	cont2->setBackColor(SIDECOLOR);
 	chk->setBackColor(SIDECOLOR);
@@ -153,10 +170,17 @@ WelcomeWindow::WelcomeWindow(FXApp *a) : FXMainWindow(a, "Getting Started with W
 	btncanvas = new FXCanvas(this, this, ID_BTNCANVAS, LAYOUT_EXPLICIT, 0,0,0,0);
 	btncanvas->setDefaultCursor(getApp()->getDefaultCursor(DEF_HAND_CURSOR));
 
-	addHotKey(parseAccel("Alt+E"));
-	addHotKey(parseAccel("Alt+R"));
-	addHotKey(parseAccel("Alt+D"));
-	addHotKey(parseAccel("Alt+C"));
+	key_bar[0] = german ? 'j' : 'r';
+	key_bar[1] = 'd';
+	key_bar[2] = german ? 'v' : 'c';
+	key_exit   = german ? 'b' : 'e';
+	char acc[8];
+	snprintf(acc, sizeof(acc), "Alt+%c", key_exit - 32);
+	addHotKey(parseAccel(acc));
+	for (int k = 0; k < 3; k++) {
+		snprintf(acc, sizeof(acc), "Alt+%c", key_bar[k] - 32);
+		addHotKey(parseAccel(acc));
+	}
 
 	//addHotKey(parseAccel("Alt+Shift+E"));
 
@@ -181,9 +205,9 @@ void WelcomeWindow::create() {
 
 	FXMainWindow::create();
 
-	btntextwidth = boldfont->getTextWidth("Exit");
+	btntextwidth = boldfont->getTextWidth(TR("Exit", "Beenden"));
 	btncanvas->setWidth(btntextwidth+(11*2));
-	btntextheight = boldfont->getTextHeight("Exit");
+	btntextheight = boldfont->getTextHeight(TR("Exit", "Beenden"));
 	btncanvas->setHeight(btntextheight+4+3);
 
 	leftcanvas->setHeight((10+boldfont->getFontHeight()+1)*(AMOUNTBARS));
@@ -199,12 +223,20 @@ void WelcomeWindow::create() {
 	show(PLACEMENT_SCREEN);
 }
 
+// "&" vor einem Buchstaben markiert das Tastenkürzel (unterstrichen);
+// ohne "&" wird bei uline der erste Buchstabe unterstrichen.
 void drawText(FXDC *dc, FXint x, FXint y, FXFont* fn, int uline, const FXString &str) {
+	FXString text = str;
+	FXint    amp = text.find('&');
+	if (amp >= 0) text.erase(amp, 1);
 	dc->setFont(fn);
-	dc->drawText(x, y+fn->getFontAscent(), str);
+	dc->drawText(x, y+fn->getFontAscent(), text);
 
-	if (uline) {
-		dc->fillRectangle(x, y+fn->getFontAscent()+1, fn->getCharWidth(str.text()[0]), 1);
+	if (uline && text.length() > 0) {
+		FXint pos = (amp >= 0 && amp < text.length()) ? amp : 0;
+		FXint ux  = x + fn->getTextWidth(text.text(), pos);
+		FXint uw  = fn->getTextWidth(text.text() + pos, text.inc(pos) - pos);
+		dc->fillRectangle(ux, y+fn->getFontAscent()+1, uw, 1);
 	}
 
 	return;
@@ -302,7 +334,7 @@ long WelcomeWindow::onClick(FXObject* obj, FXSelector, void* ptr) {
 		case 1:
 		case 2:
 			//*(int*)0 = 0;
-			FXMessageBox::error(this, MBOX_OK, "Error", "Not implemented!");
+			FXMessageBox::error(this, MBOX_OK, TR("Error", "Fehler"), "%s", TR("Not implemented!", "Nicht implementiert!"));
 			break;
 		case 3:
 			system("ncpa.cpi &");
@@ -318,19 +350,14 @@ long WelcomeWindow::onClick(FXObject* obj, FXSelector, void* ptr) {
 
 long WelcomeWindow::onKeypressBtn(FXObject* obj, FXSelector, void* ptr) {
 	FXEvent* ev = (FXEvent*)ptr;
-	switch (ev->code) {
-		case 'e':
-			hoveredbar = 255;
-			break;
-		case 'r':
-			hoveredbar = 1;
-			break;
-		case 'd':
-			hoveredbar = 2;
-			break;
-		case 'c':
-			hoveredbar = 3;
-			break;
+	FXuint c = ev->code;
+	if (c >= 'A' && c <= 'Z') c += 32;
+	if (c == (FXuint)key_exit) {
+		hoveredbar = 255;
+	} else {
+		for (int k = 0; k < 3; k++) {
+			if (c == (FXuint)key_bar[k]) hoveredbar = k + 1;
+		}
 	}
 
 	if (hoveredbar != 255) {
@@ -354,9 +381,9 @@ long WelcomeWindow::onPaintLeft(FXObject* obj, FXSelector, void* ptr) {
 	dc.setForeground(SIDECOLOR);
 	dc.fillRectangle(0, 0, width, height);
 
-	drawBar(ev, &dc, width, 0, (hoveredbar == (0+1)), "Register Now");
-	drawBar(ev, &dc, width, 1, (hoveredbar == (1+1)), "Discover Windows");
-	drawBar(ev, &dc, width, 2, (hoveredbar == (2+1)), "Connect to the Internet");
+	drawBar(ev, &dc, width, 0, (hoveredbar == (0+1)), TR("&Register Now", "&Jetzt registrieren"));
+	drawBar(ev, &dc, width, 1, (hoveredbar == (1+1)), TR("&Discover Windows", "Windows ent&decken"));
+	drawBar(ev, &dc, width, 2, (hoveredbar == (2+1)), TR("&Connect to the Internet", "&Verbinden mit dem Internet"));
 
 	//puts("drawing");
 
@@ -378,7 +405,7 @@ long WelcomeWindow::onPaintBtn(FXObject* obj, FXSelector, void* ptr) {
 	dc.fillRectangle(0, 0, winwidth, winheight);
 	dc.setForeground(BTNCOLOR);
 	dc.drawRectangle(0, 0, winwidth-1, winheight-1);
-	drawText(&dc, (winwidth-btntextwidth)/2+1, (winheight-btntextheight)/2+1, boldfont, 1, "Exit");
+	drawText(&dc, (winwidth-btntextwidth)/2+1, (winheight-btntextheight)/2+1, boldfont, 1, TR("&Exit", "&Beenden"));
 
 	if (btnhover) {
 		dc.setStipple(STIPPLE_GRAY, 0, 1);
@@ -450,46 +477,60 @@ long WelcomeWindow::onPaintRight(FXObject* obj, FXSelector, void* ptr) {
 			dc.drawImage(img_register, 
 					(rightcanvas->getWidth())-(img_register->getWidth()),
 					(rightcanvas->getHeight())-(img_register->getHeight()));
-			drawText(&dc, 16, 11, titlefont, 0, "Register Windows 2000");
+			drawText(&dc, 16, 11, titlefont, 0, TR("Register Windows 2000", "Windows 2000 registrieren"));
 			dc.setForeground(TEXTCOLOR);
-			drawTextWrap(&dc, 16, 37, normalfont, 260,
+			drawTextWrap(&dc, 16, 37, normalfont, 260, TR(
 					"Register your copy of Windows 2000 Professional and help Microsoft give you:\n"
 					"\n"
 					"• The best possible product support\n"
 					"• The right software upgrades\n"
-					"• The most relevant new product information");
+					"• The most relevant new product information",
+					"Registrieren Sie Ihr Exemplar von Windows 2000. Dann erhalten Sie von Microsoft:\n"
+					"\n"
+					"• Den bestmöglichen Produktsupport\n"
+					"• Die richtigen Softwareaktualisierungen\n"
+					"• Die neuesten Produktinformationen"));
 			break;
 		case 2:
 			dc.drawImage(img_discover, 
 					(rightcanvas->getWidth())-(img_discover->getWidth()),
 					(rightcanvas->getHeight())-(img_discover->getHeight()));
-			drawText(&dc, 16, 11, titlefont, 0, "Discover Windows 2000");
+			drawText(&dc, 16, 11, titlefont, 0, TR("Discover Windows 2000", "Windows 2000 entdecken"));
 			dc.setForeground(TEXTCOLOR);
-			drawTextWrap(&dc, 16, 37, normalfont, 260,
+			drawTextWrap(&dc, 16, 37, normalfont, 260, TR(
 					"Windows 2000 Professional is easier to use, easier to manage, more compatible, "
 					"and more powerful. The Discover Windows 2000 Professional tour highlights all "
-					"the newest and coolest features.");
+					"the newest and coolest features.",
+					"Windows 2000 Professional ist leistungsfähiger und einfacher in der Anwendung "
+					"und Verwaltung geworden. Die Windows 2000 Professional-Entdeckungstour "
+					"informiert Sie über die Höhepunkte aller neuen und coolen Features."));
 			break;
 		case 3:
 			dc.drawImage(img_connect, 
 					(rightcanvas->getWidth())-(img_connect->getWidth()),
 					(rightcanvas->getHeight())-(img_connect->getHeight()));
-			drawText(&dc, 16, 11, titlefont, 0, "Connect to the Internet");
+			drawText(&dc, 16, 11, titlefont, 0, TR("Connect to the Internet", "Verbinden mit dem Internet"));
 			dc.setForeground(TEXTCOLOR);
-			drawTextWrap(&dc, 16, 37, normalfont, 260,
+			drawTextWrap(&dc, 16, 37, normalfont, 260, TR(
 					"• Read the latest news and financial information\n"
 					"• Visit Web sites around the world\n"
 					"• Get e-mail\n"
 					"\n"
-					"We make it quick and simple for you to connect to the internet.");
+					"We make it quick and simple for you to connect to the internet.",
+					"• Lesen Sie die letzten Neuigkeiten und Finanzinformationen\n"
+					"• Besuchen Sie Websites überall in der Welt\n"
+					"• Empfangen Sie E-Mails\n"
+					"\n"
+					"Sie können sich einfach und schnell mit dem Internet verbinden."));
 			break;
 		default:
-			drawText(&dc, 16, 11, titlefont, 0, "Getting Started");
+			drawText(&dc, 16, 11, titlefont, 0, TR("Getting Started", "Erste Schritte"));
 			dc.setForeground(TEXTCOLOR);
-			drawTextWrap(&dc, 16, 37, normalfont, 260, "You can access all your documents, "
-					"programs and settings from the start button.");
+			drawTextWrap(&dc, 16, 37, normalfont, 260, TR("You can access all your documents, "
+					"programs and settings from the start button.",
+					"Klicken Sie auf \"Start\", dann auf \"Hilfe\", um Unterstützung zu erhalten."));
 
-			dc.drawImage(img_welcome, 17, 71);
+			dc.drawImage(german ? img_welcome_de : img_welcome, 17, 71);
 	}
 
 
@@ -519,6 +560,8 @@ int main(int argc, char *argv[]) {
 		fclose(fp);
 	}
 
+	german = detectGerman();
+
 	FXApp application("Welcome", "I2KProject");
 	application.init(argc, argv);
 
@@ -532,6 +575,8 @@ int main(int argc, char *argv[]) {
 	img_register->create();
 	img_welcome = new FXGIFImage(&application, res_img_welcome);
 	img_welcome->create();
+	img_welcome_de = new FXGIFImage(&application, res_img_welcome_de);
+	img_welcome_de->create();
 
 	new WelcomeWindow(&application);
 

@@ -5,6 +5,18 @@
 #include <ice2k/branding.h>
 #include <pwd.h>
 #include <unistd.h>
+#include <string.h>
+#include <stdlib.h>
+
+// Sprache nach LC_ALL / LC_MESSAGES / LANG (de* = Deutsch, sonst Englisch)
+static int detectGerman() {
+	const char* v = getenv("LC_ALL");
+	if (!v || !*v) v = getenv("LC_MESSAGES");
+	if (!v || !*v) v = getenv("LANG");
+	return v && strncmp(v, "de", 2) == 0;
+}
+static const int german = detectGerman();
+#define TR(en, de) (german ? (de) : (en))
 
 #include <ice2k/comctl32.h>
 
@@ -160,6 +172,7 @@ FXDEFMAP(RunBox) RunBoxMap[] = {
 FXIMPLEMENT(RunBox, FXMainWindow, RunBoxMap, ARRAYNUMBER(RunBoxMap));
 
 FXTextField* textbox;
+FXButton* browsebtn;
 
 int rancommand = 0;
 
@@ -183,8 +196,8 @@ long RunBox::onUnmap(FXObject* obj,FXSelector sel,void* ptr) {
 
 		if (sysval == -1) {
 			rancommand = 0;
-			FXMessageBox::error(getApp(),MBOX_OK,"Error",
-				"Could not execute the program.");
+			FXMessageBox::error(getApp(),MBOX_OK,TR("Error", "Fehler"), "%s",
+				TR("Could not execute the program.", "Das Programm konnte nicht ausgeführt werden."));
 			mainwin->show(PLACEMENT_DEFAULT);
 
 			return 1;
@@ -194,8 +207,9 @@ long RunBox::onUnmap(FXObject* obj,FXSelector sel,void* ptr) {
 	
 		if (ret != 0) {
 			rancommand = 0;
-			FXMessageBox::error(getApp(),MBOX_OK,textbox->getText().text(),
-				"The program was either not found or failed to execute properly.");
+			FXMessageBox::error(getApp(),MBOX_OK,textbox->getText().text(), "%s",
+				TR("The program was either not found or failed to execute properly.",
+				   "Das Programm wurde nicht gefunden oder konnte nicht ordnungsgemäß ausgeführt werden."));
 
 
 			mainwin->show(PLACEMENT_DEFAULT);
@@ -249,7 +263,7 @@ const char* getHomeDir() {
 
 
 long RunBox::onCmdBrowse(FXObject*,FXSelector,void*){
-	FXFileDialog open(mainwin,"Browse");
+	FXFileDialog open(mainwin,TR("Browse", "Durchsuchen"));
 
 	const char* home = getHomeDir();
 	open.setDirectory(home);
@@ -262,17 +276,17 @@ long RunBox::onCmdBrowse(FXObject*,FXSelector,void*){
 }
 
 // Construct a RunBox
-RunBox::RunBox(FXApp *a) : FXMainWindow(a, "Run", mainIcon, NULL, DECOR_TITLE|DECOR_BORDER|DECOR_CLOSE, 0,0,0,0, 11,11,18,17, 11, 10) {
+RunBox::RunBox(FXApp *a) : FXMainWindow(a, TR("Run", "Ausführen"), mainIcon, NULL, DECOR_TITLE|DECOR_BORDER|DECOR_CLOSE, 0,0,0,0, 11,11,18,17, 11, 10) {
 	FXPacker* infocont = new FXPacker(this,FRAME_NONE, 0,0,0,0, 0,0,0,0, 11,0); 
 
 
 	new FXLabel(infocont, "", mainIconLarge, LAYOUT_SIDE_LEFT|LABEL_NORMAL, 0,0,0,0, 0,0,0,0);
-	new FXLabel(infocont, "Type the name of a program, folder, document, or", NULL, LABEL_NORMAL, 0,0,0,0, 0,0,0,-1);
-	new FXLabel(infocont, "Internet resource, and Windows will open it for you.", NULL, LABEL_NORMAL, 0,0,0,0, 0,0,0,0);
+	new FXLabel(infocont, TR("Type the name of a program, folder, document, or", "Geben Sie den Namen eines Programms, Ordners, Dokuments oder"), NULL, LABEL_NORMAL, 0,0,0,0, 0,0,0,-1);
+	new FXLabel(infocont, TR("Internet resource, and Windows will open it for you.", "einer Internetressource an."), NULL, LABEL_NORMAL, 0,0,0,0, 0,0,0,0);
 
 	FXHorizontalFrame* textbcont = new FXHorizontalFrame(this,LAYOUT_FILL_X|FRAME_NONE, 0,0,0,0, 0,1,0,0, 13,0); 
 
-	new FXLabel(textbcont, "&Open:", NULL, LAYOUT_CENTER_Y|LABEL_NORMAL, 0,0,0,0, 0,0,0,0);
+	new FXLabel(textbcont, TR("&Open:", "Ö&ffnen:"), NULL, LAYOUT_CENTER_Y|LABEL_NORMAL, 0,0,0,0, 0,0,0,0);
 	textbox = new FXTextField(textbcont, 44,this,ID_ACCEPT,TEXTFIELD_ENTER_ONLY|LAYOUT_CENTER_Y|LAYOUT_FILL_X|FRAME_SUNKEN|FRAME_THICK,0,0,0,0, 4,3,1,2);
 
 	FXHorizontalFrame* btncont = new FXHorizontalFrame(this,LAYOUT_RIGHT|FRAME_NONE, 0,0,0,0, 0,0,23,0, 6,0); 
@@ -282,9 +296,9 @@ RunBox::RunBox(FXApp *a) : FXMainWindow(a, "Run", mainIcon, NULL, DECOR_TITLE|DE
 	new FXButton(btncont, "OK", NULL, this, ID_ACCEPT, LAYOUT_FIX_WIDTH|LAYOUT_FIX_HEIGHT|BUTTON_DEFAULT|FRAME_THICK|FRAME_RAISED, 0,0,75,23, 0,0,0,0);
 
 	// Exit button
-	new FXButton(btncont, "Cancel", NULL, getApp(), FXApp::ID_QUIT, LAYOUT_FIX_WIDTH|BUTTON_DEFAULT|LAYOUT_FIX_HEIGHT|FRAME_THICK|FRAME_RAISED, 0,0,75,23, 0,0,0,0);
+	new FXButton(btncont, TR("Cancel", "Abbrechen"), NULL, getApp(), FXApp::ID_QUIT, LAYOUT_FIX_WIDTH|BUTTON_DEFAULT|LAYOUT_FIX_HEIGHT|FRAME_THICK|FRAME_RAISED, 0,0,75,23, 0,0,0,0);
 
-	new FXButton(btncont, "&Browse...", NULL, this, ID_BROWSE, LAYOUT_FIX_WIDTH|BUTTON_DEFAULT|LAYOUT_FIX_HEIGHT|FRAME_THICK|FRAME_RAISED, 0,0,75,23, 0,0,0,0);
+	browsebtn = new FXButton(btncont, TR("&Browse...", "&Durchsuchen..."), NULL, this, ID_BROWSE, LAYOUT_FIX_WIDTH|BUTTON_DEFAULT|LAYOUT_FIX_HEIGHT|FRAME_THICK|FRAME_RAISED, 0,0,75,23, 0,0,0,0);
 	
 }
 
@@ -297,6 +311,13 @@ RunBox::~RunBox() {
 void RunBox::create() {
 	// Create the windows
 	FXMainWindow::create();
+
+	// längere Beschriftung (z. B. "Durchsuchen...") nicht abschneiden
+	FXint bw = browsebtn->getFont()->getTextWidth(browsebtn->getText()) + 8;
+	if (bw > browsebtn->getWidth()) {
+		browsebtn->setWidth(bw);
+		resize(getDefaultWidth(), getDefaultHeight());
+	}
 
 	FXWindow* fxroot = getApp()->getRootWindow();
 	int rheight = fxroot->getHeight();
