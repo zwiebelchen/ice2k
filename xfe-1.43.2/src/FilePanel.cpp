@@ -1535,14 +1535,24 @@ static FXIcon* webViewThemeIcon(FXApp* app, const char* rel)
     static FXIconSource* source = NULL;
     static FXStringDict* seen = NULL;      // Pfad -> geladen (Index in icons)
     static std::vector<FXIcon*> icons;
-    FXString path = FXSystem::getHomeDirectory() + "/.icons/LinXP/" + rel;
-    if (!FXStat::exists(path))
+    // Symbole wie auf dem Desktop (SE98, Windows-2000-Stil), sonst LinXP
+    static const char* themes[] = { "SE98", "LinXP" };
+    FXString path;
+    for (int t = 0; t < 2 && path.empty(); t++)
     {
-        path = FXString("/usr/share/icons/LinXP/") + rel;
-        if (!FXStat::exists(path))
+        FXString p = FXSystem::getHomeDirectory() + "/.icons/" + themes[t] + "/" + rel;
+        if (!FXStat::exists(p))
         {
-            return(NULL);
+            p = FXString("/usr/share/icons/") + themes[t] + "/" + rel;
         }
+        if (FXStat::exists(p))
+        {
+            path = p;
+        }
+    }
+    if (path.empty())
+    {
+        return(NULL);
     }
     if (!source)
     {
@@ -1585,7 +1595,11 @@ void FilePanel::updateWebView()
     {
         i.title = _("My Computer");
         i.description = _("Shows the files and folders on the computer.");
-        i.icon = webViewThemeIcon(getApp(), "devices/32/computer.png");
+        i.icon = webViewThemeIcon(getApp(), "devices/32/computer_win2k.png");
+        if (!i.icon)
+        {
+            i.icon = webViewThemeIcon(getApp(), "devices/32/computer.png");
+        }
         if (!i.icon)
         {
             i.icon = bigharddiskicon;
@@ -1594,7 +1608,11 @@ void FilePanel::updateWebView()
     else if (i.isHome)
     {
         i.title = _("My Documents");
-        i.icon = webViewThemeIcon(getApp(), "places/32/folder_documents.png");
+        i.icon = webViewThemeIcon(getApp(), "places/32/folder_home.png");
+        if (!i.icon)
+        {
+            i.icon = webViewThemeIcon(getApp(), "places/32/folder_documents.png");
+        }
         if (!i.icon)
         {
             i.icon = bigfoldericon;
@@ -1616,7 +1634,11 @@ void FilePanel::updateWebView()
             if (statvfs(i.path.text(), &vfs) == 0 && vfs.f_blocks > 0)
             {
                 i.isMount = true;
-                i.icon = bigharddiskicon;
+                i.icon = webViewThemeIcon(getApp(), "devices/32/drive-harddisk.png");
+                if (!i.icon)
+                {
+                    i.icon = bigharddiskicon;
+                }
                 i.capacity = (FXulong)vfs.f_blocks * vfs.f_frsize;
                 i.avail = (FXulong)vfs.f_bavail * vfs.f_frsize;
                 i.used = i.capacity - (FXulong)vfs.f_bfree * vfs.f_frsize;

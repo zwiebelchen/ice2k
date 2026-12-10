@@ -49,6 +49,8 @@ protected:
     int        hoverLink = -1;
 
     WebView() {}
+    int titleWidth(const FXString& t);
+    int drawTitle(FXDCWindow& dc, const FXString& text, int x, int base, int w);
     int drawWrapped(FXDCWindow& dc, FXFont* f, const FXString& text, int x, int y, int w);
     void drawPie(FXDCWindow& dc, int x, int y, int w, int h, double usedFrac);
 

@@ -20,9 +20,11 @@ static const FXColor WV_USED_SIDE = FXRGB(0, 0, 128);
 static const FXColor WV_FREE_SIDE = FXRGB(128, 0, 128);
 
 // Lage im Original (Pixel ab der linken oberen Ecke der Leiste)
-static const int WV_ICON_X  = 12, WV_ICON_Y = 4;
-static const int WV_TEXT_X  = 13;                       // linker Textrand
-static const int WV_TITLE_Y = 45;                        // Oberkante des Titels
+static const int WV_ICON_X  = 11, WV_ICON_Y = 10;
+static const int WV_TEXT_X  = 11;                       // linker Textrand
+static const int WV_TITLE_BASE = 66;                     // Grundlinie des Titels
+static const int WV_LINE_Y  = 72;                        // blaue Linie, 2 Pixel hoch
+static const int WV_BODY_Y  = 91;                        // Oberkante des Textes darunter
 
 
 FXDEFMAP(WebView) WebViewMap[] =
@@ -50,8 +52,12 @@ WebView::WebView(FXComposite* p, FXObject* tgt, FXSelector sel, FXuint opts, int
     FXFontDesc fd;
     getApp()->getNormalFont()->getFontDesc(fd);
     FXFontDesc td = fd;
+    // Titel wie im Original: Tahoma fett, 13 Pixel Versalhöhe. Die fetten
+    // Bitmaps von Wines Tahoma sind kaum fetter als die normalen, darum
+    // wird der Titel zusätzlich doppelt (1 Pixel versetzt) gezeichnet.
+    strncpy(td.face, "Tahoma", sizeof(td.face) - 1);
     td.weight = FXFont::Bold;
-    td.size = fd.size * 3 / 2;               // Titel: deutlich größer, fett
+    td.size = 125;
     titleFont = new FXFont(getApp(), td);
     FXFontDesc bd = fd;
     bd.weight = FXFont::Bold;
@@ -103,7 +109,7 @@ void WebView::setInfo(const Info& i)
 int WebView::drawWrapped(FXDCWindow& dc, FXFont* f, const FXString& text, int x, int y, int w)
 {
     dc.setFont(f);
-    const int lh = f->getFontHeight();
+    const int lh = f->getFontHeight() + 1;   // Zeilenabstand wie Windows (13 px)
     FXint nparas = text.contains('\n') + 1;
     for (FXint p = 0; p < nparas; p++)
     {
@@ -197,6 +203,64 @@ void WebView::drawPie(FXDCWindow& dc, int x, int y, int w, int h, double usedFra
 }
 
 
+// Breite eines Titeltextes: Zeichen für Zeichen, jedes doppelt gezeichnet
+int WebView::titleWidth(const FXString& t)
+{
+    int w = 0;
+    for (FXint i = 0; i < t.length(); i = t.inc(i))
+    {
+        w += titleFont->getTextWidth(t.text() + i, t.inc(i) - i);
+    }
+    return t.empty() ? 0 : w + 1;
+}
+
+
+// Titel fett (doppelt gezeichnet) ab Grundlinie base; bricht an Leerzeichen
+// um, zu lange Wörter zeichenweise. Liefert die Zahl der Zeilen.
+int WebView::drawTitle(FXDCWindow& dc, const FXString& text, int x, int base, int w)
+{
+    dc.setFont(titleFont);
+    const int lh = titleFont->getFontHeight();
+    int       lines = 0;
+    FXString  rest = text;
+    while (!rest.empty())
+    {
+        // längsten passenden Anfang suchen
+        FXint cut = rest.length(), lastSpace = -1, fit = 0;
+        for (FXint i = 0; i < rest.length(); i = rest.inc(i))
+        {
+            FXint next = rest.inc(i);
+            if (rest[i] == ' ')
+            {
+                lastSpace = i;
+            }
+            if (titleWidth(rest.left(next)) > w && fit > 0)
+            {
+                cut = lastSpace > 0 ? lastSpace : fit;
+                break;
+            }
+            fit = next;
+        }
+        FXString line = rest.left(cut);
+        rest = rest.mid(cut, rest.length() - cut);
+        if (!rest.empty() && rest[0] == ' ')
+        {
+            rest.erase(0, 1);
+        }
+        int cx = x, cy = base + lines * lh;
+        for (FXint i = 0; i < line.length(); i = line.inc(i))
+        {
+            FXint n = line.inc(i) - i;
+            dc.drawText(cx, cy, line.text() + i, n);
+            dc.drawText(cx + 1, cy, line.text() + i, n);
+            cx += titleFont->getTextWidth(line.text() + i, n);
+        }
+        lines++;
+    }
+    return lines > 0 ? lines : 1;
+}
+
+
 long WebView::onPaint(FXObject*, FXSelector, void* ptr)
 {
     FXEvent*   ev = (FXEvent*)ptr;
@@ -215,22 +279,15 @@ long WebView::onPaint(FXObject*, FXSelector, void* ptr)
         dc.drawIcon(info.icon, WV_ICON_X, WV_ICON_Y);
     }
 
-    const int tw = width - WV_TEXT_X - 8;
-    int       y = WV_TITLE_Y;
+    const int tw = width - WV_TEXT_X - 20;   // rechter Rand wie die Linie
 
-    // Titel und blaue Linie, die nach rechts ausläuft
+    // Titel (fett, ggf. mehrzeilig nach oben) und blaue Linie
     dc.setForeground(FXRGB(0, 0, 0));
-    y = drawWrapped(dc, titleFont, info.title, WV_TEXT_X, y, tw);
-    y += 3;
-    for (int x = 3; x < width - 3; x++)
-    {
-        double t = (double)(x - 3) / (width - 6);
-        t = t < 0.6 ? 0 : (t - 0.6) / 0.4;
-        int r = 102 + (int)((255 - 102) * t), g = 153 + (int)((255 - 153) * t), b = 204 + (int)((255 - 204) * t);
-        dc.setForeground(FXRGB(r, g, b));
-        dc.drawLine(x, y, x, y + 1);
-    }
-    y += 14;
+    int lines = drawTitle(dc, info.title, WV_TEXT_X, WV_TITLE_BASE, width - WV_TEXT_X - 10);
+    int y = WV_LINE_Y + (lines - 1) * titleFont->getFontHeight();
+    dc.setForeground(WV_LINE);
+    dc.fillRectangle(0, y, width - 20, 2);
+    y = WV_BODY_Y + (lines - 1) * titleFont->getFontHeight();
 
     dc.setForeground(FXRGB(0, 0, 0));
     if (info.selected == 1)
@@ -264,7 +321,7 @@ long WebView::onPaint(FXObject*, FXSelector, void* ptr)
         y = drawWrapped(dc, getApp()->getNormalFont(), _("Select an item to view its description."), WV_TEXT_X, y, tw);
         if (!info.description.empty())
         {
-            y += 12;
+            y += 10;
             // Beschreibung im gelblichen Kasten wie beim Original-Arbeitsplatz
             FXFont* f = getApp()->getNormalFont();
             int     top = y;
@@ -290,13 +347,13 @@ long WebView::onPaint(FXObject*, FXSelector, void* ptr)
                 }
                 lines++;
             }
-            int boxh = lines * f->getFontHeight() + 6;
+            int boxh = lines * (f->getFontHeight() + 1) + 2;
             d->setForeground(FXRGB(255, 255, 225));
             d->fillRectangle(WV_TEXT_X - 1, top, tw + 2, boxh);
             d->setForeground(FXRGB(212, 208, 200));
             d->drawRectangle(WV_TEXT_X - 1, top, tw + 1, boxh - 1);
             d->setForeground(FXRGB(0, 0, 0));
-            y = drawWrapped(dc, f, info.description, WV_TEXT_X + 2, top + 3, tw - 6) + 3;
+            y = drawWrapped(dc, f, info.description, WV_TEXT_X + 2, top + 1, tw - 6) + 1;
         }
 
     }
@@ -337,7 +394,7 @@ long WebView::onPaint(FXObject*, FXSelector, void* ptr)
     }
 
     // Siehe auch
-    y += 24;
+    y += 15;
     links.clear();
     Link l;
     if (!info.isHome)
@@ -363,7 +420,7 @@ long WebView::onPaint(FXObject*, FXSelector, void* ptr)
     {
         FXFont* f = getApp()->getNormalFont();
         dc.setForeground(FXRGB(0, 0, 0));
-        y = drawWrapped(dc, f, _("See also:"), WV_TEXT_X, y, tw);
+        y = drawWrapped(dc, f, _("See also:"), WV_TEXT_X, y, tw) + 3;
         dc.setFont(linkFont);
         for (int i = 0; i < (int)links.size(); i++)
         {
