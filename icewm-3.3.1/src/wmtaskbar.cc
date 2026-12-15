@@ -121,6 +121,7 @@ TaskBar::TaskBar(IApp *app, YWindow *aParent, YActionListener *wmActionListener,
     fApm(nullptr),
     fNetStatus(nullptr),
     fObjectBar(nullptr),
+    fQuickLaunch(nullptr),
     fApplications(nullptr),
     fWinList(nullptr),
     fShowDesktop(nullptr),
@@ -185,6 +186,7 @@ TaskBar::~TaskBar() {
 #endif
     delete fWinList; fWinList = nullptr;
     delete fApplications; fApplications = nullptr;
+    delete fQuickLaunch; fQuickLaunch = nullptr;
     delete fObjectBar; fObjectBar = nullptr;
     delete fWorkspaces; fWorkspaces = nullptr;
 #ifdef MAX_ACPI_BATTERY_NUM
@@ -346,12 +348,17 @@ void TaskBar::initApplets() {
             MenuLoader(app, smActionListener, wmActionListener)
             .loadMenus(t, fObjectBar);
         }
-        if (fObjectBar->nonempty()) {
+        // ice2k: Schnellstartleiste aus ~/.icewm/quicklaunch statt der
+        // festen Toolbar (die toolbar-Datei wird trotzdem geladen, damit
+        // ihre includeprog-Zeilen wie bisher laufen)
+        if (fObjectBar->nonempty() && !QuickLaunch::available()) {
             fObjectBar->setTitle("IceToolbar");
         } else {
             delete fObjectBar; fObjectBar = nullptr;
         }
     }
+    if (QuickLaunch::available())
+        fQuickLaunch = new QuickLaunch(app, this, this);
     if (taskBarShowWindowListMenu) {
         class LazyWindowListMenu : public LazyMenu {
             YMenu* ymenu() { return windowListMenu; }
@@ -454,6 +461,8 @@ void TaskBar::updateLayout(unsigned &size_w, unsigned &size_h) {
     nw = LayoutInfo( fWinList, Here, !issue314, Show, Grow, 0, 0 );
     wlist.append(nw);
     nw = LayoutInfo( fObjectBar, Here, Top, Show, Grow, 4, 0 );
+    wlist.append(nw);
+    nw = LayoutInfo( fQuickLaunch, Here, Top, Show, Grow, 2, 0 );
     wlist.append(nw);
     nw = LayoutInfo( fCollapseButton, Over, Bot, Show, Grow, 0, 2 );
     wlist.append(nw);
@@ -1177,6 +1186,8 @@ void TaskBar::refresh() {
         fShowDesktop->repaint();
     if (fObjectBar)
         fObjectBar->refresh();
+    if (fQuickLaunch)
+        fQuickLaunch->repaint();
 }
 
 // vim: set sw=4 ts=4 et:

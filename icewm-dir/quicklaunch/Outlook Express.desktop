@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Outlook Express
+Comment=Read your e-mail
+Comment[de]=E-Mail lesen und schreiben
+Exec=xterm -title mutt -e mutt
+Icon=msimn

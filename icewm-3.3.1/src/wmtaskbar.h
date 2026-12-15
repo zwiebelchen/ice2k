@@ -156,6 +156,7 @@ private:
     NetStatusControl *fNetStatus;
 
     ObjectBar *fObjectBar;
+    class QuickLaunch *fQuickLaunch;
     ObjectButton *fApplications;
     ObjectButton *fWinList;
     ObjectButton *fShowDesktop;

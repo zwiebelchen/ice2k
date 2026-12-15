@@ -251,6 +251,11 @@ public:
     virtual void handleDNDEnter();
     virtual void handleDNDLeave();
     virtual void handleDNDPosition(int x, int y);
+    // ice2k: Ablegen per XDND (z.B. Schnellstartleiste). acceptsDrop()
+    // meldet, ob das Fenster etwas annimmt; handleDNDDrop() bekommt das
+    // Quellfenster und die Zeit und muss XdndFinished selbst schicken.
+    virtual bool acceptsDrop() { return false; }
+    virtual void handleDNDDrop(Window /*source*/, Time /*time*/) {}
 
     bool getCharFromEvent(const XKeyEvent &key, char *s, int maxLen);
     bool dragging() const { return fClickDrag && fClickWindow == this; }
@@ -363,6 +368,8 @@ private:
     void handleXdndStatus(const XClientMessageEvent& message);
     void handleXdndDrop(const XClientMessageEvent& message);
     void handleXdndFinished(const XClientMessageEvent& message);
+
+    YWindow* dropAcceptor(Window target);
 
     Window XdndDragSource;
     Window XdndDropTarget;

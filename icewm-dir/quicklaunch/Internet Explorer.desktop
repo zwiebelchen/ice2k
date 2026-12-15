@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Internet Explorer
+Comment=Browse the Web
+Comment[de]=Startet den Webbrowser
+Exec=firefox-esr
+Icon=iexplore

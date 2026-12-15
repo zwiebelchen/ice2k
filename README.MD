@@ -102,6 +102,18 @@ CHANGES IN THIS FORK (zwiebelchen/ice2k)
   libsasl2-modules-gssapi-mit.
 - The Start button stays pressed while the start menu is open, like in
   Windows 2000 (patched ybutton.cc, flat look with image buttons).
+- Quick Launch like Windows 2000 (patched IceWM, objbar.cc): the
+  folder ~/.icewm/quicklaunch (.desktop shortcuts and other files) instead
+  of the fixed toolbar; changes in the folder show up by themselves. Two
+  grips (left of the icons and at the start of the task buttons) resize
+  the area (saved in ~/.icewm/cfg/quicklaunch-width); icons that do not
+  fit go into the "»" menu. Right click on an icon: Open, Delete, Rename,
+  Properties; on the bar: Open Folder and the window commands. Dropping
+  files, folders, programs or .desktop files from the explorer (XDND)
+  creates a shortcut. Delete/Rename/Properties (General, Shortcut tabs)
+  are the dialogs of i2kshortcut (shell/i2kshortcut). Existing homes get
+  the prog entries of their ~/.icewm/toolbar once (sessionupdate), new
+  ones the defaults Show Desktop, Internet Explorer, Outlook Express.
 - Existing installations: ./update-startmenu.sh
 
 MAIN AUTHORS

@@ -1604,8 +1604,24 @@ void YDndWindow::handleXdndPosition(const XClientMessageEvent& message) {
             pwin->handleDNDPosition(nx, ny);
         MSG(("XdndPosition 0x%lX %s 0x%lX %d:%d",
              data[0], xapp->atomName(data[4]), XdndDropTarget, nx, ny));
-        sendXdndStatus();
+        // ice2k: annehmen, wenn das Zielfenster (oder ein Elternfenster)
+        // Abgelegtes annimmt (Schnellstartleiste)
+        if (dropAcceptor(XdndDropTarget)) {
+            static Atom copy = XInternAtom(xapp->display(), "XdndActionCopy", False);
+            sendXdndStatus(true, copy);
+        } else {
+            sendXdndStatus();
+        }
     }
+}
+
+YWindow* YDndWindow::dropAcceptor(Window target) {
+    YWindow* w = target ? windowContext.find(target) : nullptr;
+    for (; w && w != this; w = w->parent()) {
+        if (w->acceptsDrop())
+            return w;
+    }
+    return nullptr;
 }
 
 void YDndWindow::handleXdndStatus(const XClientMessageEvent& message) {
@@ -1619,6 +1635,26 @@ void YDndWindow::handleXdndDrop(const XClientMessageEvent& message) {
     if (message.message_type == XA_XdndDrop) {
         MSG(("XdndDrop source=0x%lx time=%ld.%03ld", message.data.l[0],
               message.data.l[2] / 1000, message.data.l[2] % 1000));
+        Window source = static_cast<Window>(message.data.l[0]);
+        YWindow* acceptor = dropAcceptor(XdndDropTarget);
+        if (acceptor) {
+            acceptor->handleDNDDrop(source, Time(message.data.l[2]));
+        } else if (source) {
+            // ablehnen
+            XClientMessageEvent msg = { ClientMessage, None, False, nullptr, };
+            msg.window = source;
+            msg.message_type = XA_XdndFinished;
+            msg.format = 32;
+            msg.data.l[0] = long(handle());
+            xapp->send(msg, source);
+        }
+        if (XdndDropTarget) {
+            YWindow* win = windowContext.find(XdndDropTarget);
+            if (win)
+                win->handleDNDLeave();
+        }
+        XdndDropTarget = None;
+        XdndDragSource = None;
     }
 }
 

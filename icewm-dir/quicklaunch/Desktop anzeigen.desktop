@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Show Desktop
+Name[de]=Desktop anzeigen
+Comment=Show the desktop
+Comment[de]=Zeigt den Desktop an
+Exec=sh -c 'if icesh desktop|grep -q -- 0; then icesh desktop 1;else icesh desktop 0; fi'
+Icon=desk

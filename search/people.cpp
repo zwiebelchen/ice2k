@@ -17,6 +17,8 @@
 
 #include "common.h"
 
+#include <X11/Xlib.h>
+
 #include <fcntl.h>
 #include <signal.h>
 #include <stdio.h>
@@ -142,10 +144,19 @@ class PersonProps : public FXDialogBox {
 	FXDECLARE(PersonProps)
 protected:
 	PersonProps() {}
+	std::string utf8Title;
 public:
+	// FOX 1.6 übergibt den Titel nicht als UTF-8 (Umlaute in Namen)
+	virtual void create() {
+		FXDialogBox::create();
+		Display* dpy = (Display*)getApp()->getDisplay();
+		XChangeProperty(dpy, id(), XInternAtom(dpy, "_NET_WM_NAME", False), XInternAtom(dpy, "UTF8_STRING", False),
+		                8, PropModeReplace, (const unsigned char*)utf8Title.c_str(), utf8Title.size());
+	}
 	PersonProps(FXWindow* owner, const Person& p)
 		: FXDialogBox(owner, FXString(TR("Properties of ", "Eigenschaften von ")) + p.name().c_str(),
 		              DECOR_TITLE | DECOR_BORDER | DECOR_CLOSE, 0, 0, 0, 0, 8, 8, 8, 8, 4, 6) {
+		utf8Title = std::string(TR("Properties of ", "Eigenschaften von ")) + p.name();
 		FXHorizontalFrame* btns = new FXHorizontalFrame(this, LAYOUT_SIDE_BOTTOM | LAYOUT_RIGHT | PACK_UNIFORM_WIDTH, 0, 0, 0, 0, 0, 0, 0, 0);
 		new FXButton(btns, "OK", NULL, this, FXDialogBox::ID_ACCEPT,
 			BUTTON_DEFAULT | BUTTON_INITIAL | FRAME_RAISED | FRAME_THICK | LAYOUT_FIX_WIDTH | LAYOUT_FIX_HEIGHT, 0, 0, 75, 23);

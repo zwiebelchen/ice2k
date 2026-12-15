@@ -80,6 +80,7 @@ simplebuild shell/backmgr
 simplebuild shell/nettray
 simplebuild shell/ejtray
 simplebuild shell/i2kdesk
+simplebuild shell/i2kshortcut
 
 simplebuild control/control
 simplebuild control/desk

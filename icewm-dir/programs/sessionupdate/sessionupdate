@@ -36,6 +36,51 @@ if [ -f "$d/startup" ] && grep -q 'idesk &' "$d/startup"; then
 	sed -i -e '/^read deskiconson < ~\/.icewm\/cfg\/desk\/deskiconson$/d' \
 	       -e 's/^\[ "${deskiconson}x" != "0x" \] && idesk &$/i2kdesk \&/' "$d/startup"
 fi
+# Schnellstartleiste (IceWM: ~/.icewm/quicklaunch). Beim ersten Mal die
+# Einträge der bisherigen festen Toolbar (prog-Zeilen in ~/.icewm/toolbar)
+# als Verknüpfungen übernehmen, sonst die Vorgabe der Vorlage.
+if [ ! -d "$d/quicklaunch" ]; then
+	mkdir -p "$d/quicklaunch"
+	n=0
+	if [ -f "$d/toolbar" ]; then
+		while IFS= read -r line; do
+			case "$line" in
+			*'$('*|*'`'*) continue ;;   # nichts ausführen lassen
+			prog\ *) ;;
+			*) continue ;;
+			esac
+			# prog "Name" symbol befehl argumente ... (Anführungszeichen wie
+			# in der Toolbar-Datei)
+			eval "set -- ${line#prog }" 2>/dev/null || continue
+			[ $# -ge 3 ] || continue
+			name=$1 icon=$2
+			shift 2
+			cmd=""
+			for a in "$@"; do
+				case "$a" in
+				*[!A-Za-z0-9_./:=+-]*|"") a="'$(printf '%s' "$a" | sed "s/'/'\\\\''/g")'" ;;
+				esac
+				cmd="${cmd:+$cmd }$a"
+			done
+			de=""
+			case "$name" in
+			"Show Desktop") de="Desktop anzeigen"; icon=desk ;;
+			"My Computer") de="Arbeitsplatz" ;;
+			esac
+			f="$d/quicklaunch/$(printf '%s' "${de:-$name}" | tr '/' '_').desktop"
+			{
+				printf '[Desktop Entry]\nType=Application\nName=%s\n' "$name"
+				[ -n "$de" ] && printf 'Name[de]=%s\n' "$de"
+				printf 'Exec=%s\nIcon=%s\n' "$cmd" "$icon"
+			} > "$f"
+			n=$((n + 1))
+		done < "$d/toolbar"
+	fi
+	if [ "$n" = 0 ] && [ -d "$src/quicklaunch" ]; then
+		cp -f "$src"/quicklaunch/*.desktop "$d/quicklaunch/" 2>/dev/null
+	fi
+fi
+
 # Win+F öffnet "Suchen" wie unter Windows 2000 (eigene keys bleiben,
 # nur die fehlende Zeile wird ergänzt)
 if [ -f "$d/keys" ] && ! grep -q 'i2ksearch' "$d/keys"; then
