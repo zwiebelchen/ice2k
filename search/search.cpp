@@ -298,67 +298,85 @@ public:
 FXIMPLEMENT(PaneBody, FXVerticalFrame, NULL, 0)
 
 // ---------------------------------------------------------------------------
-// Banner oben in der Ergebnisansicht: Symbol, "Suchergebnisse" mit blauer
-// Verlaufslinie und rechts daneben die Beschreibung des markierten Objekts
+// Banner oben in der Ergebnisansicht wie die Webansicht von Windows 2000
+// (gleiche Maße und Farben wie xfe-1.43.2/src/WebView.cpp): bunte Quadrate
+// (webviewbg.png aus dem Xfe-Theme), großes Symbol, fetter Titel
+// "Suchergebnisse" mit blauer Linie darunter und rechts daneben die
+// Beschreibung des markierten Objekts
+
+static FXIcon* icoWebViewBg;
+
+static const FXColor WV_LINE = FXRGB(102, 153, 204);   // Linie unter dem Titel
+static const int WV_ICON_X = 11, WV_ICON_Y = 10;
+static const int WV_TEXT_X = 11;
+static const int WV_TITLE_BASE = 66;                    // Grundlinie des Titels
+static const int WV_LINE_Y = 72;                        // blaue Linie, 2 Pixel hoch
+static const int WV_DESC_X = 160;                       // Beschreibung rechts daneben
+static const int WV_DESC_Y = 12;
 
 class Banner : public FXFrame {
 	FXDECLARE(Banner)
 protected:
 	Banner() {}
-	FXFont* bold = NULL;
+	FXFont* titleFont = NULL;
 	FXString title;
 	std::vector<FXString> desc;
 public:
-	Banner(FXComposite* p) : FXFrame(p, FRAME_NONE | LAYOUT_FILL_X | LAYOUT_FIX_HEIGHT, 0, 0, 0, 72) {
+	Banner(FXComposite* p) : FXFrame(p, FRAME_NONE | LAYOUT_FILL_X | LAYOUT_FIX_HEIGHT, 0, 0, 0, 104) {
 		backColor = FXRGB(255, 255, 255);
+		// Titel wie im Original: Tahoma fett 12,5 pt. Die fetten Bitmaps
+		// von Wines Tahoma sind kaum fetter als die normalen, darum wird
+		// der Titel zusätzlich doppelt (1 Pixel versetzt) gezeichnet.
+		FXFontDesc td;
+		getApp()->getNormalFont()->getFontDesc(td);
+		strncpy(td.face, "Tahoma", sizeof(td.face) - 1);
+		td.weight = FXFont::Bold;
+		td.size = 125;
+		titleFont = new FXFont(getApp(), td);
 	}
-	virtual ~Banner() { delete bold; }
+	virtual ~Banner() { delete titleFont; }
 	virtual void create() {
 		FXFrame::create();
-		FXFontDesc fd;
-		getApp()->getNormalFont()->getFontDesc(fd);
-		fd.weight = FXFont::Bold;
-		fd.size = fd.size * 3 / 2;
-		// "Tahoma [Wine]" findet keinen fetten Schnitt -- ohne Foundry
-		char* br = strchr(fd.face, '[');
-		if (br) { *br = 0; while (br > fd.face && br[-1] == ' ') *--br = 0; }
-		bold = new FXFont(getApp(), fd);
-		bold->create();
+		titleFont->create();
 	}
 	void setTitle(const FXString& t) { title = t; update(); }
 	void setDescription(const std::vector<FXString>& d) {
 		desc = d;
 		FXFont* nf = getApp()->getNormalFont();
-		FXint need = 8 + (FXint)desc.size() * (nf->getFontHeight() + 1) + 4;
-		FXint h = FXMAX(72, need);
+		FXint need = WV_DESC_Y + (FXint)desc.size() * (nf->getFontHeight() + 1) + 8;
+		FXint h = FXMAX(104, need);
 		if (h != height) { setHeight(h); recalc(); }
 		update();
 	}
 	long onPaint(FXObject*, FXSelector, void* ptr) {
 		FXEvent* ev = (FXEvent*)ptr;
 		FXDCWindow dc(this, ev);
-		dc.setForeground(FXRGB(255, 255, 255));
+		dc.setForeground(backColor);
 		dc.fillRectangle(0, 0, width, height);
-		FXint ly0 = height - 68;
-		dc.drawIcon(icoSearch32, 14, ly0);
-		// Verlaufslinie unter der Überschrift
-		FXint lw = 150, ly = height - 8;
-		for (FXint i = 0; i < lw; i++) {
-			FXint a = 255 * i / lw;
-			FXColor c = FXRGB(0x2a + (255 - 0x2a) * a / 255, 0x6e + (255 - 0x6e) * a / 255, 0xb4 + (255 - 0xb4) * a / 255);
-			dc.setForeground(c);
-			dc.fillRectangle(6 + i, ly, 1, 2);
-		}
+		if (icoWebViewBg) dc.drawIcon(icoWebViewBg, 0, 0);
+		dc.drawIcon(icoSearch32, WV_ICON_X, WV_ICON_Y);
+
+		// Titel doppelt gezeichnet (fett), Zeichen für Zeichen
 		dc.setForeground(FXRGB(0, 0, 0));
-		if (bold) {
-			dc.setFont(bold);
-			dc.drawText(12, ly - 5, title.text(), title.length());
+		dc.setFont(titleFont);
+		FXint cx = WV_TEXT_X;
+		for (FXint i = 0; i < title.length(); i = title.inc(i)) {
+			FXint n = title.inc(i) - i;
+			dc.drawText(cx, WV_TITLE_BASE, title.text() + i, n);
+			dc.drawText(cx + 1, WV_TITLE_BASE, title.text() + i, n);
+			cx += titleFont->getTextWidth(title.text() + i, n);
 		}
+		// blaue Linie unter dem Titel
+		dc.setForeground(WV_LINE);
+		dc.fillRectangle(0, WV_LINE_Y, FXMAX(cx + 12, 140), 2);
+
+		dc.setForeground(FXRGB(0, 0, 0));
 		FXFont* nf = getApp()->getNormalFont();
 		dc.setFont(nf);
-		FXint y = 6 + nf->getFontAscent();
+		FXint y = WV_DESC_Y + nf->getFontAscent();
+		FXint dx = FXMAX(WV_DESC_X, cx + 24);
 		for (auto& l : desc) {
-			dc.drawText(lw + 16, y, l.text(), l.length());
+			dc.drawText(dx, y, l.text(), l.length());
 			y += nf->getFontHeight() + 1;
 		}
 		return 1;
@@ -1775,6 +1793,8 @@ int main(int argc, char* argv[]) {
 	icoUndo = loadRes(resico_undo16);
 	icoUser = loadRes(resico_user16);
 	icoClose = loadRes(resico_close8);
+	icoWebViewBg = loadRes(resico_webviewbg);
+	icoWebViewBg->blend(FXRGB(255, 255, 255));
 
 	new SearchWin(&application, mode, dir);
 	application.create();
@@ -1782,7 +1802,7 @@ int main(int argc, char* argv[]) {
 	FXIcon* all[] = { icoSearch16, icoSearch32, icoFolder16, icoDoc16, icoExec16, icoFolder32, icoDoc32,
 		icoExec32, icoBack, icoForward, icoUp, icoMove, icoCopy, icoDelete, icoViews, icoFind, icoHardDisk,
 		icoComputer, icoPrinter, icoPeople, icoWeb, icoMyDocs, icoDesktop, icoCdrom, icoHistory, icoUndo,
-		icoUser, icoClose };
+		icoUser, icoClose, icoWebViewBg };
 	for (FXIcon* i : all) i->create();
 	return application.run();
 }
