@@ -48,26 +48,6 @@ menu "_Programme" win2k-programs {
 
 }
 
-menu "D_esktop" desktop {
-	menu "Active Desktop" "" {
-		includeprog ~/.icewm/programs/explorer/desktopicons menu
-	}
-	separator
-	menu "Symbole anordnen nach" "" {
-		prog "" "" true
-	}
-	prog "Aktualisieren" "" "~/.icewm/programs/panel/refreshdesktop"
-	separator
-	prog "Einfügen" "" "true"
-	prog "Verknüpfung einfügen" "" "true"
-	separator
-	menu "Neu" "" {
-		prog "" "" "true"
-	}
-	separator
-	#prog "Properties" "" "~/.icewm/programs/control/cpls-bin/wallswitcher/wallswitcher"
-	prog "Eigenschaften" "" desk.cpi
-}
 menu "_Dokumente" win2k-documents {
 	prog "Arbeitsplatz" computer xfe /
 	prog "Eigene Dateien" documents xfe
