@@ -7,8 +7,8 @@ LDFLAGS = `fox-config --libs` -lctl32 -li2kbrand -lX11
 
 PREFIX=/usr/local
 
-SOURCES = search.cpp
-OBJECTS = search.o
+SOURCES = search.cpp people.cpp
+OBJECTS = search.o people.o
 ICONS = res/*.png
 EXECUTABLE = i2ksearch
 
@@ -16,7 +16,8 @@ CPPFLAGS += `fox-config --cflags`
 
 all: $(EXECUTABLE)
 
-$(OBJECTS): res/foxres.h
+search.o: res/foxres.h common.h
+people.o: common.h
 
 # Symbole als Ressourcen einbinden
 res/foxres.h: $(ICONS)

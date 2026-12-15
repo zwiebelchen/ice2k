@@ -45,69 +45,12 @@
 #include <string>
 #include <vector>
 
-// Sprache nach LC_ALL / LC_MESSAGES / LANG (de* = Deutsch, sonst Englisch)
-static int detectGerman() {
-	const char* v = getenv("LC_ALL");
-	if (!v || !*v) v = getenv("LC_MESSAGES");
-	if (!v || !*v) v = getenv("LANG");
-	return v && strncmp(v, "de", 2) == 0;
-}
-static const int german = detectGerman();
-#define TR(en, de) (german ? (de) : (en))
-
-#include <ice2k/comctl32.h>
+#include "common.h"
 
 #include "res/foxres.h"
 
 // ---------------------------------------------------------------------------
 // Hilfsfunktionen
-
-static std::string homeDir() {
-	const char* h = getenv("HOME");
-	if (h && *h) return h;
-	struct passwd* pw = getpwuid(getuid());
-	return pw ? pw->pw_dir : "/";
-}
-
-static std::string shellQuote(const std::string& s) {
-	std::string r = "'";
-	for (char c : s) {
-		if (c == '\'') r += "'\\''";
-		else r += c;
-	}
-	return r + "'";
-}
-
-static void runDetached(const std::string& cmd) {
-	pid_t pid = fork();
-	if (pid == 0) {
-		setsid();
-		pid_t p2 = fork();
-		if (p2 == 0) {
-			execl("/bin/sh", "sh", "-c", cmd.c_str(), (char*)NULL);
-			_exit(127);
-		}
-		_exit(0);
-	}
-	if (pid > 0) waitpid(pid, NULL, 0);
-}
-
-static std::string toLower(std::string s) {
-	for (auto& c : s) c = (char)tolower((unsigned char)c);
-	return s;
-}
-
-static std::string trim(const std::string& s) {
-	size_t a = s.find_first_not_of(" \t\r\n");
-	if (a == std::string::npos) return "";
-	size_t b = s.find_last_not_of(" \t\r\n");
-	return s.substr(a, b - a + 1);
-}
-
-static bool icontains(const std::string& hay, const std::string& needle) {
-	if (needle.empty()) return true;
-	return toLower(hay).find(toLower(needle)) != std::string::npos;
-}
 
 static std::string parentDir(const std::string& p) {
 	size_t i = p.rfind('/');
@@ -196,14 +139,14 @@ static std::string typeName(const std::string& name, bool isDir, bool isExec, bo
 // ---------------------------------------------------------------------------
 // Symbole
 
-static FXApp* app;
+FXApp* app;
 static FXIcon* loadRes(const unsigned char* data, bool blend = false) {
 	FXIcon* i = new FXPNGIcon(app, data);
 	if (blend) i->blend(app->getBaseColor());
 	return i;
 }
 
-static FXIcon *icoSearch16, *icoSearch32, *icoFolder16, *icoDoc16, *icoExec16,
+FXIcon *icoSearch16, *icoSearch32, *icoFolder16, *icoDoc16, *icoExec16,
 	*icoFolder32, *icoDoc32, *icoExec32, *icoBack, *icoForward, *icoUp, *icoMove,
 	*icoCopy, *icoDelete, *icoViews, *icoFind, *icoHardDisk, *icoComputer,
 	*icoPrinter, *icoPeople, *icoWeb, *icoMyDocs, *icoDesktop, *icoCdrom,
@@ -1021,7 +964,7 @@ void SearchWin::setMode(Mode m) {
 			otherLabel2->hide();
 			other2->hide();
 			title = title + TR(" - Computers", " - Computer");
-		} else if (m == MODE_PRINTERS) {
+		} else {
 			paneIcon->setIcon(icoPrinter);
 			paneTitle->setText(TR("Search for Printers", "Nach Druckern suchen"));
 			otherLabel1->setText(TR("Name:", "Name:"));
@@ -1029,14 +972,6 @@ void SearchWin::setMode(Mode m) {
 			otherLabel2->show();
 			other2->show();
 			title = title + TR(" - Printers", " - Drucker");
-		} else {
-			paneIcon->setIcon(icoPeople);
-			paneTitle->setText(TR("Search for People", "Nach Personen suchen"));
-			otherLabel1->setText(TR("Name:", "Name:"));
-			otherLabel2->setText(TR("User name:", "Benutzername:"));
-			otherLabel2->show();
-			other2->show();
-			title = title + TR(" - People", " - Personen");
 		}
 	}
 	setTitle(title);
@@ -1071,15 +1006,11 @@ void SearchWin::setupColumns() {
 		list->appendHeader(TR("Name", "Name"), NULL, 180);
 		list->appendHeader(TR("Address", "Adresse"), NULL, 160);
 		list->appendHeader(TR("In Folder", "Im Ordner"), NULL, 160);
-	} else if (mode == MODE_PRINTERS) {
+	} else {
 		list->appendHeader(TR("Name", "Name"), NULL, 160);
 		list->appendHeader(TR("Location", "Standort"), NULL, 140);
 		list->appendHeader(TR("Model", "Modell"), NULL, 180);
 		list->appendHeader(TR("Status", "Status"), NULL, 110);
-	} else {
-		list->appendHeader(TR("Name", "Name"), NULL, 180);
-		list->appendHeader(TR("User name", "Benutzername"), NULL, 120);
-		list->appendHeader(TR("Home folder", "Basisverzeichnis"), NULL, 200);
 	}
 }
 
@@ -1419,28 +1350,6 @@ void SearchWin::parseCommandOutput() {
 			r->desc = { p.name.c_str(), p.desc.c_str(), p.status.c_str() };
 			addResult(r, icoPrinter, icoPrinter);
 		}
-	} else if (mode == MODE_PEOPLE) {
-		for (auto& l : lines) {
-			std::vector<std::string> f;
-			size_t a = 0;
-			for (;;) {
-				size_t b = l.find(':', a);
-				f.push_back(l.substr(a, b == std::string::npos ? std::string::npos : b - a));
-				if (b == std::string::npos) break;
-				a = b + 1;
-			}
-			if (f.size() < 7) continue;
-			long uid = atol(f[2].c_str());
-			if (uid < 1000 || uid == 65534) continue;
-			std::string full = f[4].substr(0, f[4].find(','));
-			if (full.empty()) full = f[0];
-			if (!icontains(full, q1) && !icontains(f[0], q1)) continue;
-			if (!icontains(f[0], q2)) continue;
-			Result* r = new Result;
-			r->cols = { full, f[0], f[5] };
-			r->desc = { full.c_str(), f[0].c_str(), f[5].c_str() };
-			addResult(r, icoUser, icoUser);
-		}
 	}
 }
 
@@ -1458,10 +1367,8 @@ long SearchWin::onCmdStart(FXObject*, FXSelector, void*) {
 		std::string cmd = "echo '== hosts'; getent hosts";
 		if (!q.empty()) cmd += "; echo '== dns'; getent hosts " + shellQuote(q);
 		startCommand(cmd);
-	} else if (mode == MODE_PRINTERS) {
-		startCommand("lpstat -l -p");
 	} else {
-		startCommand("getent passwd");
+		startCommand("lpstat -l -p");
 	}
 	if (!running) finish(false);
 	updateStatus();
@@ -1678,12 +1585,19 @@ long SearchWin::onCmdOptions(FXObject* s, FXSelector sel, void*) {
 }
 
 long SearchWin::onCmdMode(FXObject*, FXSelector sel, void*) {
-	setMode((Mode)(FXSELID(sel) - ID_MODE_FILES));
+	Mode m = (Mode)(FXSELID(sel) - ID_MODE_FILES);
+	// "Personen" öffnet wie unter Windows 2000 den Dialog "Personen suchen"
+	if (m == MODE_PEOPLE) {
+		openPeopleSearch(getApp());
+		return 1;
+	}
+	setMode(m);
 	return 1;
 }
 
 long SearchWin::onUpdMode(FXObject* s, FXSelector sel, void*) {
-	bool cur = (int)(FXSELID(sel) - ID_MODE_FILES) == (int)mode;
+	int m = (int)(FXSELID(sel) - ID_MODE_FILES);
+	bool cur = m != MODE_PEOPLE && m == (int)mode;
 	s->handle(this, FXSEL(SEL_COMMAND, cur ? ID_DISABLE : ID_ENABLE), NULL);
 	return 1;
 }
@@ -1744,12 +1658,13 @@ void SearchWin::create() {
 
 int main(int argc, char* argv[]) {
 	Mode mode = MODE_FILES;
+	bool people = false;
 	std::string dir;
 	for (int i = 1; i < argc; i++) {
 		std::string a = argv[i];
 		if (a == "--computers" || a == "-c") mode = MODE_COMPUTERS;
 		else if (a == "--printers" || a == "-p") mode = MODE_PRINTERS;
-		else if (a == "--people" || a == "-u") mode = MODE_PEOPLE;
+		else if (a == "--people" || a == "-u") people = true;
 		else if (a == "--internet" || a == "-i") { openInternetSearch(); return 0; }
 		else if (a == "--help" || a == "-h") {
 			printf("%s", TR("Usage: i2ksearch [--computers|--printers|--people|--internet] [FOLDER]\n",
@@ -1796,7 +1711,8 @@ int main(int argc, char* argv[]) {
 	icoWebViewBg = loadRes(resico_webviewbg);
 	icoWebViewBg->blend(FXRGB(255, 255, 255));
 
-	new SearchWin(&application, mode, dir);
+	if (people) openPeopleSearch(&application);
+	else new SearchWin(&application, mode, dir);
 	application.create();
 	// auch die Symbole, die erst später (Moduswechsel, Ergebnisse) gezeigt werden
 	FXIcon* all[] = { icoSearch16, icoSearch32, icoFolder16, icoDoc16, icoExec16, icoFolder32, icoDoc32,

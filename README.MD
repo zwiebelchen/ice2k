@@ -86,8 +86,20 @@ CHANGES IN THIS FORK (zwiebelchen/ice2k)
   Search Options: date, type, size, advanced) and the result list (Name,
   In Folder, Relevance, Size, Type, Modified; sortable; large/small
   icons, list, details). Also "Search for Computers" (hosts file, DNS),
-  "Printers" (CUPS), "People" (local accounts) and "On the Internet"
-  (i2ksearch --computers/--printers/--people/--internet).
+  "Printers" (CUPS) and "On the Internet" (i2ksearch --computers/
+  --printers/--internet).
+- Start > Search > For People / the "People" link: "Find People" dialog
+  of Windows 2000 (i2ksearch --people, search/people.cpp). Look in
+  "Active Directory" (when /etc/samba/smb.conf has a realm) or "Local
+  Users"; tabs "People" (name via ANR, e-mail, address, phone, other)
+  and "Advanced" (field / condition / value); results with name, e-mail,
+  business and home phone; "Properties" shows the address book summary.
+  The directory is searched with LDAP and the Kerberos ticket of the
+  logged-on user (ldapsearch -Y GSSAPI against the DC from "net ads
+  info"; domain logons via PAM winbind leave it in /tmp/krb5cc_<uid>),
+  i.e. with the user's own rights. Without a ticket it falls back to
+  winbind (logon names only). Needs ldap-utils and
+  libsasl2-modules-gssapi-mit.
 - The Start button stays pressed while the start menu is open, like in
   Windows 2000 (patched ybutton.cc, flat look with image buttons).
 - Existing installations: ./update-startmenu.sh

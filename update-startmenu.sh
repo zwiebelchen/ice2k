@@ -22,6 +22,17 @@ if [ "$(id -u)" = 0 ]; then
 	exit 1
 fi
 
+# "Personen suchen" (i2ksearch) fragt das Active Directory per LDAP mit
+# dem Kerberos-Ticket des Benutzers ab
+missing=""
+for p in ldap-utils libsasl2-modules-gssapi-mit; do
+	dpkg -s "$p" >/dev/null 2>&1 || missing="$missing $p"
+done
+if [ -n "$missing" ]; then
+	echo "== Pakete nachinstallieren:$missing"
+	sudo apt-get install -y --no-install-recommends $missing >/dev/null
+fi
+
 echo "== IceWM bauen und installieren"
 (
 	cd icewm-3.3.1
