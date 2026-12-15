@@ -92,6 +92,7 @@ simplebuild control/timedate
 
 
 simplebuild rundlg
+simplebuild search
 simplebuild cmd
 simplebuild calendar
 simplebuild i2ksudo

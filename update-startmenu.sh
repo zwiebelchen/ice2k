@@ -6,7 +6,7 @@
 # "Ausführen" auf Deutsch, wenn $LANG deutsch ist.
 #
 # Aufruf als normaler Benutzer im ice2k-Quellbaum: ./update-startmenu.sh
-# Baut und installiert IceWM, Xfe, i2kwelcome, runbox, cmd, i2kdesk, msgina,
+# Baut und installiert IceWM, Xfe, i2kwelcome, runbox, i2ksearch, cmd, i2kdesk, msgina,
 # i2ksudo und ncpastat neu und kopiert die neuen Dateien nach ~/.icewm und
 # ~/.Xsession (icewm-dir/programs/sessionupdate); eigene Einstellungen
 # (preferences, toolbar, keys ...) bleiben unangetastet. Liegt in /etc/skel
@@ -48,8 +48,8 @@ echo "== Xfe (Explorer) bauen und installieren"
 	sudo make install >/dev/null
 )
 
-echo "== Erste Schritte, Ausführen, Eingabeaufforderung, Desktop (i2kdesk) und Strg+Alt+Entf bauen und installieren"
-for d in welcome rundlg cmd shell/i2kdesk msgina i2ksudo control/ncpastat; do
+echo "== Erste Schritte, Ausführen, Suchen, Eingabeaufforderung, Desktop (i2kdesk) und Strg+Alt+Entf bauen und installieren"
+for d in welcome rundlg search cmd shell/i2kdesk msgina i2ksudo control/ncpastat; do
 	(
 		cd "$d"
 		make clean >/dev/null

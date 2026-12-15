@@ -15,6 +15,9 @@ key "Ctrl+Alt+T" xterm
 
 key "Super+E" xfe
 
+# Suchen (Nach Dateien oder Ordnern)
+key "Super+F" i2ksearch
+
 # htop is objectively superior even if it doesnt look like taskmgr
 #key "Ctrl+Alt+Esc" lxtask
 key "Ctrl+Alt+Esc" htop

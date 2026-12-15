@@ -36,6 +36,11 @@ if [ -f "$d/startup" ] && grep -q 'idesk &' "$d/startup"; then
 	sed -i -e '/^read deskiconson < ~\/.icewm\/cfg\/desk\/deskiconson$/d' \
 	       -e 's/^\[ "${deskiconson}x" != "0x" \] && idesk &$/i2kdesk \&/' "$d/startup"
 fi
+# Win+F öffnet "Suchen" wie unter Windows 2000 (eigene keys bleiben,
+# nur die fehlende Zeile wird ergänzt)
+if [ -f "$d/keys" ] && ! grep -q 'i2ksearch' "$d/keys"; then
+	printf '\n# Suchen (Nach Dateien oder Ordnern)\nkey "Super+F" i2ksearch\n' >> "$d/keys"
+fi
 # Fenstersymbol der Eingabeaufforderung (xterm -name cmd)
 grep -q '^cmd.icon:' "$d/winoptions" 2>/dev/null || printf 'cmd.icon: terminal\n' >> "$d/winoptions"
 

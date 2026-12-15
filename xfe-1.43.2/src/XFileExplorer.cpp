@@ -4398,6 +4398,15 @@ long XFileExplorer::onCmdSu(FXObject*,FXSelector,void*)
 // File search dialog
 long XFileExplorer::onCmdFileSearch(FXObject* o,FXSelector sel,void*)
 {
+    // ice2k: "Suchen" öffnet wie im Explorer von Windows 2000 das Fenster
+    // "Suchergebnisse" (i2ksearch) mit dem aktuellen Ordner
+    if (existCommand("i2ksearch"))
+    {
+        FXString cmd = "i2ksearch " + quote(lpanel->getCurrent()->getDirectory()) + " &";
+        if (system(cmd.text()) == 0)
+            return 1;
+    }
+
     // Display search box
     if (searchwindow==NULL)
         searchwindow=new SearchWindow(getApp(),_("Search files and folders"),

@@ -78,9 +78,41 @@ void YButton::paint(Graphics &g, int const d, const YRect &r) {
                     fIconSize);
     }
     else if (fImage != null) {
-        g.drawImage(fImage,
-                    x + (w - fImage->width()) / 2,
-                    y + (h - fImage->height()) / 2);
+        int const ix = x + (w - int(fImage->width())) / 2;
+        int const iy = y + (h - int(fImage->height())) / 2;
+        if (d && wmLook == lookFlat) {
+            // ice2k: Im flachen Look bringt das Start-Bild seinen erhabenen
+            // Rahmen selbst mit (eine Zeile Rand oben und unten, z.B.
+            // taskbar/start.xpm 55x24). Gedrückt wie unter Windows 2000:
+            // Bild um 1 Pixel versetzt zeichnen und an die Stelle des
+            // erhabenen Rahmens einen vertieften setzen.
+            int const iw = int(fImage->width());
+            int const ih = int(fImage->height());
+            g.drawImage(fImage, ix + 1, iy + 1);
+            if (iw > 6 && ih > 8) {
+                YColor bg(clrNormalButton);
+                if (!bg) bg = YColor("#d4d0c8");
+                int const l = ix, t = iy + 1, r = ix + iw - 1, b = iy + ih - 2;
+                // versetzte Außenkante des Bildes überdecken
+                g.setColor(bg);
+                g.drawLine(r + 1, t, r + 1, b + 1);
+                g.drawLine(l, b + 1, r + 1, b + 1);
+                g.drawLine(l + 1, b - 1, r - 1, b - 1);
+                g.drawLine(r - 1, t + 1, r - 1, b - 1);
+                // oben/links dunkel, unten/rechts hell
+                g.setColor(YColor::black);
+                g.drawLine(l, t, r - 1, t);
+                g.drawLine(l, t, l, b - 1);
+                g.setColor(bg.darker());
+                g.drawLine(l + 1, t + 1, r - 2, t + 1);
+                g.drawLine(l + 1, t + 1, l + 1, b - 2);
+                g.setColor(bg.brighter());
+                g.drawLine(l, b, r, b);
+                g.drawLine(r, t, r, b);
+            }
+        } else {
+            g.drawImage(fImage, ix, iy);
+        }
     }
     else if (fText != null) {
         YFont font(getFont());
@@ -121,7 +153,10 @@ void YButton::paint(Graphics &g, const YRect &/*r*/) {
             g.drawBorderG(x, y, w - 1, h - 1, !d);
             x += 1 + d; y += 1 + d; w -= 3; h -= 3;
         } else if (wmLook == lookFlat){
-            d = 0;
+            // ice2k: Bild-Buttons (Start) bleiben bei offenem Menü
+            // eingedrückt wie unter Windows 2000; alle anderen flach.
+            if (fImage == null)
+                d = 0;
         } else {
             g.drawBorderW(x, y, w - 1, h - 1, !d);
             x += 1 + d; y += 1 + d; w -= 3; h -= 3;

@@ -79,6 +79,17 @@ CHANGES IN THIS FORK (zwiebelchen/ice2k)
   a blank line after each command and DOS aliases (dir, cls, copy, del,
   md, rd, ren, cd.., ver ...). "cmd /c" and "cmd /k" work too. The shell
   is still bash (cmd/cmd, cmd/cmdrc).
+- Start > Search ("Suchen", also Win+F and the "Search" button in the
+  explorer): i2ksearch (search/) -- the "Search Results" window of
+  Windows 2000 with the Search bar (files or folders named, containing
+  text, look in My Documents / Desktop / local drives / Browse...,
+  Search Options: date, type, size, advanced) and the result list (Name,
+  In Folder, Relevance, Size, Type, Modified; sortable; large/small
+  icons, list, details). Also "Search for Computers" (hosts file, DNS),
+  "Printers" (CUPS), "People" (local accounts) and "On the Internet"
+  (i2ksearch --computers/--printers/--people/--internet).
+- The Start button stays pressed while the start menu is open, like in
+  Windows 2000 (patched ybutton.cc, flat look with image buttons).
 - Existing installations: ./update-startmenu.sh
 
 MAIN AUTHORS

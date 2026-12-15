@@ -80,7 +80,10 @@ menu "_Einstellungen" win2k-settings {
 	menuprog "Bildschirme" computer icewm-menu-xrandr
 } 
 menu "_Suchen" win2k-search {
-	prog "Nach Dateien oder Ordnern..." search spacefm -f
+	prog "_Nach Dateien oder Ordnern..." search i2ksearch
+	prog "_Im Internet..." web-browser i2ksearch --internet
+	prog "Nach _Druckern..." printer i2ksearch --printers
+	prog "Nach _Personen..." stock_people i2ksearch --people
 }
 prog "_Hilfe" win2k-help xman
 prog "A_usführen..." win2k-run runbox
