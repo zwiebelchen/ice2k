@@ -95,6 +95,10 @@ done
 if [ -f "$d/keys" ] && ! grep -q 'i2ksearch' "$d/keys"; then
 	printf '\n# Suchen (Nach Dateien oder Ordnern)\nkey "Super+F" i2ksearch\n' >> "$d/keys"
 fi
+# Strg+Umschalt+Esc öffnet den Task-Manager wie unter Windows 2000
+if [ -f "$d/keys" ] && ! grep -q 'taskmgr' "$d/keys"; then
+	printf '\n# Task-Manager direkt (wie Windows 2000)\nkey "Ctrl+Shift+Esc" taskmgr\n' >> "$d/keys"
+fi
 # Fenstersymbol der Eingabeaufforderung (xterm -name cmd)
 grep -q '^cmd.icon:' "$d/winoptions" 2>/dev/null || printf 'cmd.icon: terminal\n' >> "$d/winoptions"
 

@@ -188,6 +188,7 @@ XSV(const char *, lockCommand,                  "xscreensaver-command -lock")
 XSV(const char *, clockCommand,                 "xclock -name icewm -title Clock")
 XSV(const char *, clockClassHint,               "icewm.XClock")
 XSV(const char *, runDlgCommand,                0)
+XSV(const char *, taskManagerCommand,           "taskmgr")
 XSV(const char *, openCommand,                  0)
 XSV(const char *, terminalCommand,              TERM " -hold")
 XSV(const char *, logoutCommand,                0)
@@ -443,6 +444,7 @@ cfoption icewm_preferences[] = {
     OSV("ClockCommand",                         &clockCommand,                  "Command to run on clock"),
     OSV("ClockClassHint",                       &clockClassHint,                "WM_CLASS to allow runonce for ClockCommand"),
     OSV("RunCommand",                           &runDlgCommand,                 "Command to select and run a program"),
+    OSV("TaskManagerCommand",                   &taskManagerCommand,            "Command to start the task manager (taskbar menu)"),
     OSV("OpenCommand",                          &openCommand,                   "Command to select and run a program."),
     OSV("TerminalCommand",                      &terminalCommand,               "Terminal emulator must accept -e option."),
     OSV("LogoutCommand",                        &logoutCommand,                 "Command to start logout"),

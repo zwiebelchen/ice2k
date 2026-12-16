@@ -114,6 +114,30 @@ CHANGES IN THIS FORK (zwiebelchen/ice2k)
   are the dialogs of i2kshortcut (shell/i2kshortcut). Existing homes get
   the prog entries of their ~/.icewm/toolbar once (sessionupdate), new
   ones the defaults Show Desktop, Internet Explorer, Outlook Express.
+- Task Manager (taskmgr/): "Windows Task Manager" of Windows 2000 with
+  the tabs Applications (windows with a taskbar button: End Task, Switch
+  To, New Task, right click menu, Windows menu: tile, cascade, minimize,
+  maximize, bring to front, Go To Process; asks "End Now" if a program
+  does not close within 5 s), Processes (from /proc: System Idle Process,
+  System = kernel threads, all other processes; Select Columns..., sort
+  by clicking a column header, End Process, End Process Tree, Set
+  Priority, Set Affinity -- other users' processes via i2ksudo) and
+  Performance (CPU and MEM meters, CPU history -- one graph or one per
+  CPU, kernel times in red -- memory history, Totals, Physical Memory,
+  Commit Charge, Kernel Memory), the status bar and the CPU meter in the
+  tray. Options: Always On Top, Minimize On Use, Hide When Minimized;
+  update speed High/Normal/Low/Paused; settings in ~/.foxrc/ice2k/taskmgr.
+  German or English after $LANG. Opened by Ctrl+Alt+Del -> "Task
+  Manager", by "Task Manager" in the taskbar's right click menu (patched
+  IceWM wmtaskbar.cc, preference TaskManagerCommand, default "taskmgr")
+  and by Ctrl+Shift+Esc (keys; existing homes get the line once via
+  sessionupdate). A second start brings the running one to the front,
+  also from the tray. Needs libxres-dev (process of windows without
+  _NET_WM_PID). The texts are written after Windows 2000, not yet taken
+  from taskmgr.exe.
+- Ctrl+Alt+Del ("Windows Security", msgina/ctrlaltdel) in German when
+  $LANG is German, "Logon Date" (session start from utmp) instead of the
+  uptime, domain accounts shown as DOMAIN\user.
 - Existing installations: ./update-startmenu.sh
 
 MAIN AUTHORS

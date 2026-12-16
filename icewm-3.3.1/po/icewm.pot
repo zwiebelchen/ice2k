@@ -2618,3 +2618,8 @@ msgstr ""
 #, c-format
 msgid "Could not load image \"%s\""
 msgstr ""
+
+#. ice2k: Task-Manager im Kontextmenü der Taskleiste (wie Windows 2000)
+#: src/wmtaskbar.cc:239
+msgid "Tas_k Manager"
+msgstr ""

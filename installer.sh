@@ -35,7 +35,7 @@ x11-utils xinit intltool intltool-debian libxcb-util-dev libx11-xcb-dev \
 build-essential libfox-1.6-dev psmisc libxtst-dev libserialport-dev \
 libpci-dev feh tk imagemagick tk-tktray xxkb x11-xserver-utils \
 bc alsa-utils xfonts-cronyx* gtk2-engines libxt-dev xidle libasound2-dev \
-ldap-utils libsasl2-modules-gssapi-mit \
+ldap-utils libsasl2-modules-gssapi-mit libxres-dev \
 || exit
 
 
@@ -75,6 +75,7 @@ simplebuild batmeter
 simplebuild shutdown
 simplebuild logoff
 simplebuild msgina
+simplebuild taskmgr
 simplebuild shell/hotplug
 simplebuild shell/backmgr
 simplebuild shell/nettray

@@ -3528,3 +3528,8 @@ msgstr "Bild \"%s\" konnte nicht geladen werden"
 
 #~ msgid "window management class expected"
 #~ msgstr "Window-Management-Klasse erwartet"
+
+#. ice2k: Task-Manager im Kontextmenü der Taskleiste (wie Windows 2000)
+#: src/wmtaskbar.cc:239
+msgid "Tas_k Manager"
+msgstr "Tas_k-Manager"

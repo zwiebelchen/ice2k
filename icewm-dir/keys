@@ -25,6 +25,8 @@ key "Ctrl+Alt+Esc" htop
 # ctrl+alt+del key
 #key "Alt+Ctrl+Del" ~/.icewm/programs/ctrlaltdel/ctrlaltdel
 key "Alt+Ctrl+Del" ctrlaltdel
+# Task-Manager direkt (wie Windows 2000)
+key "Ctrl+Shift+Esc" taskmgr
 key "Alt+Ctrl+Print" xkill
 
 # volume keys

@@ -957,6 +957,8 @@ void YWMApp::actionPerformed(YAction action, unsigned int /*modifiers*/) {
     }
     else if (action == actionRun) {
         runCommand(runDlgCommand);
+    } else if (action == actionTaskManager) {
+        runCommand(taskManagerCommand);
     } else if (action == actionExit) {
         exit(0);
     } else if (action == actionFocusClickToFocus) {

@@ -12,8 +12,22 @@
 #include <sys/sysinfo.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <utmpx.h>
+#include <pwd.h>
+#include <time.h>
+#include <string.h>
 #include <ice2k/comctl32.h>
 #include <ice2k/branding.h>
+
+// Sprache nach LC_ALL / LC_MESSAGES / LANG (de* = Deutsch, sonst Englisch)
+static int detectGerman() {
+	const char* v = getenv("LC_ALL");
+	if (!v || !*v) v = getenv("LC_MESSAGES");
+	if (!v || !*v) v = getenv("LANG");
+	return v && strncmp(v, "de", 2) == 0;
+}
+static const int german = detectGerman();
+#define TR(en, de) (german ? (de) : (en))
 
 // thank you stack overflow
 // https://stackoverflow.com/questions/20733215/how-to-make-a-window-always-on-top
@@ -215,7 +229,7 @@ FXIMPLEMENT(CtrlAltDelWindow,FXMainWindow,CtrlAltDelWindowMap,ARRAYNUMBER(CtrlAl
 //int workspaces;
 
 // Construct a CtrlAltDelWindow
-CtrlAltDelWindow::CtrlAltDelWindow(FXApp *a):FXMainWindow(a, "Windows Security", NULL, NULL, DECOR_TITLE|DECOR_BORDER|DECOR_CLOSE, 0,0,0,0, 0,0,0,0) {
+CtrlAltDelWindow::CtrlAltDelWindow(FXApp *a):FXMainWindow(a, TR("Windows Security", "Windows-Sicherheit"), NULL, NULL, DECOR_TITLE|DECOR_BORDER|DECOR_CLOSE, 0,0,0,0, 0,0,0,0) {
 	const unsigned char *banner = i2kBGetWinShutBrandingImage();
 
 	FXIcon* bannericon = new FXGIFIcon(getApp(), banner,0,IMAGE_OPAQUE);
@@ -229,7 +243,7 @@ CtrlAltDelWindow::CtrlAltDelWindow(FXApp *a):FXMainWindow(a, "Windows Security",
 	cont = new FXVerticalFrame(this, LAYOUT_FILL_X|LAYOUT_FILL_Y, 0,0,0,0, 11,10,8,11);
 
 	// .-- Logon Information -------------------.
-	logongrp = new FXGroupBox(cont, "Logon Information", GROUPBOX_TITLE_LEFT|FRAME_GROOVE|LAYOUT_FILL_X, 0,0,0,0, 0,0,0,0 ,0,0);
+	logongrp = new FXGroupBox(cont, TR("Logon Information", "Anmeldeinformationen"), GROUPBOX_TITLE_LEFT|FRAME_GROOVE|LAYOUT_FILL_X, 0,0,0,0, 0,0,0,0 ,0,0);
 	logongrpc = new FXVerticalFrame(logongrp, LAYOUT_FILL_X|LAYOUT_FILL_Y, 0,0,0,0, 10,10,3,3, 0,0);
 
 	// Get hostname
@@ -245,71 +259,80 @@ CtrlAltDelWindow::CtrlAltDelWindow(FXApp *a):FXMainWindow(a, "Windows Security",
 
 	//toupper(hostname);
 
-	char *tmp = strdup(hostname);
+	// Domänenkonten (winbind) heißen schon "DOMÄNE\\benutzer"
+	const char* login = getlogin();
+	if (!login || !*login) login = getenv("USER");
+	if (!login || !*login) {
+		struct passwd* pw = getpwuid(getuid());
+		login = pw ? pw->pw_name : "";
+	}
+	char account[HOST_NAME_MAX + 300];
+	if (strchr(login, '\\')) snprintf(account, sizeof(account), "%s", login);
+	else snprintf(account, sizeof(account), "%s\\%s", hostname, login);
 
-	strcpy(hostname, "You are logged on as ");
-	strcat(hostname, tmp);
-
-	free(tmp);
-
-	strcat(hostname, "\\");
-	strcat(hostname, getlogin());
-	strcat(hostname, ".");
-
-	// new FXLabel(logongrpc, "You are logged on as HOSTNAME\\USERNAME.", NULL, LABEL_NORMAL, 0,0,0,0, 0, 0, 0, 3);
-	new FXLabel(logongrpc, hostname, NULL, LABEL_NORMAL, 0,0,0,0, 0,0,0,3);
+	char logonline[HOST_NAME_MAX + 400];
+	snprintf(logonline, sizeof(logonline), TR("You are logged on as %s.", "Sie sind als %s angemeldet."), account);
+	new FXLabel(logongrpc, logonline, NULL, LABEL_NORMAL, 0,0,0,0, 0,0,0,3);
 	new FXLabel(logongrpc, " ", NULL, LABEL_NORMAL, 0,0,0,0, 0,0,0,3);
 
-	char uptimetxt[200];
-
-
-	// get uptime
-#ifdef OS_LINUX
-	//#if __linux__
-	struct sysinfo info;
-
-	if (sysinfo(&info) == 0) {
-		int uptime = info.uptime;
-		int days = uptime / (24 * 3600);
-		uptime %= (24 * 3600);
-		int hours = uptime / 3600;
-		uptime %= 3600;
-		int minutes = uptime / 60;
-		int seconds = uptime % 60;
-		snprintf(uptimetxt, 200, "System Uptime:        %d days, %02d:%02d:%02d", days, hours, minutes, seconds);
-	} else {
-		perror("sysinfo");
-		strcpy(uptimetxt, "System Uptime:        Unknown");
-		//sprintf(uptimetxt, "System Uptime:        Unknown");
+	// Anmeldedatum wie im Original: Beginn der Sitzung aus utmp (LightDM
+	// trägt die grafische Anmeldung ein), sonst Systemstart
+	char logontxt[200];
+	time_t logontime = 0;
+	{
+		const char* me = getlogin();
+		if (!me || !*me) me = getenv("USER");
+		struct utmpx* ut;
+		setutxent();
+		while ((ut = getutxent()) != NULL) {
+			if (ut->ut_type != USER_PROCESS || !me) continue;
+			if (strncmp(ut->ut_user, me, sizeof(ut->ut_user)) != 0) continue;
+			time_t t = ut->ut_tv.tv_sec;
+			// grafische Sitzung (":0") bevorzugen
+			if (ut->ut_line[0] == ':' || logontime == 0) logontime = t;
+		}
+		endutxent();
 	}
-#else
-	strcpy(uptimetxt, "System Uptime:        Unknown");
+#ifdef OS_LINUX
+	if (logontime == 0) {
+		struct sysinfo info;
+		if (sysinfo(&info) == 0) logontime = time(NULL) - info.uptime;
+	}
 #endif
+	if (logontime != 0) {
+		char datebuf[100];
+		struct tm lt;
+		localtime_r(&logontime, &lt);
+		strftime(datebuf, sizeof(datebuf), german ? "%d.%m.%Y %H:%M:%S" : "%m/%d/%Y %I:%M:%S %p", &lt);
+		snprintf(logontxt, sizeof(logontxt), "%s        %s", TR("Logon Date:", "Anmeldedatum:"), datebuf);
+	} else {
+		snprintf(logontxt, sizeof(logontxt), "%s", TR("Logon Date:", "Anmeldedatum:"));
+	}
 
-	new FXLabel(logongrpc, uptimetxt, NULL, LABEL_NORMAL, 0,0,0,0, 0,0,0,12);
+	new FXLabel(logongrpc, logontxt, NULL, LABEL_NORMAL, 0,0,0,0, 0,0,0,12);
 
-	new FXLabel(cont, "Use the Task Manager to close an application that is not responding.", NULL, LABEL_NORMAL, 0,0,0,0, 0,0,6,6);
+	new FXLabel(cont, TR("Use the Task Manager to close an application that is not responding.", "Verwenden Sie den Task-Manager, um eine nicht reagierende Anwendung zu schließen."), NULL, LABEL_NORMAL, 0,0,0,0, 0,0,6,6);
 
 
 	buttons = new FXMatrix(cont, 2, MATRIX_BY_ROWS|PACK_UNIFORM_WIDTH|LAYOUT_FILL_COLUMN|LAYOUT_FILL_ROW|LAYOUT_FILL_X, 0,0,0,0, 0,0,0,0, 6,6);
 
-	FXButton* lockbtn = new FXButton(buttons, "Loc&k Computer", NULL, this, ID_LOCKCOMPUTER,
+	FXButton* lockbtn = new FXButton(buttons, TR("Loc&k Computer", "&Computer sperren"), NULL, this, ID_LOCKCOMPUTER,
 			LAYOUT_FILL_X|LAYOUT_FILL_COLUMN|BUTTON_NORMAL|BUTTON_DEFAULT|BUTTON_INITIAL, 0,0,0,0, 2,2,2,3);
 
 	lockbtn->setFocus();
 
-	new FXButton(buttons, "&Change Password...", NULL, getApp(), FXApp::ID_QUIT,
+	new FXButton(buttons, TR("&Change Password...", "&Kennwort ändern..."), NULL, getApp(), FXApp::ID_QUIT,
 			LAYOUT_FILL_X|LAYOUT_FILL_COLUMN|BUTTON_NORMAL|BUTTON_DEFAULT, 0,0,0,0, 2,2,2,3);
 
-	new FXButton(buttons, "&Log Off...", NULL, this, ID_LOGOFF,
+	new FXButton(buttons, TR("&Log Off...", "&Abmelden..."), NULL, this, ID_LOGOFF,
 			LAYOUT_FILL_X|LAYOUT_FILL_COLUMN|BUTTON_NORMAL|BUTTON_DEFAULT, 0,0,0,0, 2,2,2,3);
 
-	new FXButton(buttons, "&Task Manager", NULL, this, ID_TASKMANAGER,
+	new FXButton(buttons, TR("&Task Manager", "&Task-Manager"), NULL, this, ID_TASKMANAGER,
 			LAYOUT_FILL_X|LAYOUT_FILL_COLUMN|BUTTON_NORMAL|BUTTON_DEFAULT, 0,0,0,0, 2,2,2,3);
-	new FXButton(buttons, "&Shut Down...", NULL, this, ID_SHUTDOWN,
+	new FXButton(buttons, TR("&Shut Down...", "&Herunterfahren..."), NULL, this, ID_SHUTDOWN,
 			LAYOUT_FILL_X|LAYOUT_FILL_COLUMN|BUTTON_NORMAL|BUTTON_DEFAULT, 0,0,0,0, 2,2,2,3);
 
-	new FXButton(buttons, "Cancel", NULL, getApp(), FXApp::ID_QUIT,
+	new FXButton(buttons, TR("Cancel", "Abbrechen"), NULL, getApp(), FXApp::ID_QUIT,
 			LAYOUT_FILL_X|LAYOUT_FILL_COLUMN|BUTTON_NORMAL|BUTTON_DEFAULT, 0,0,0,0, 2,2,2,3);
 
 }
@@ -354,8 +377,10 @@ long CtrlAltDelWindow::onCmdLockComputer(FXObject* sender,FXSelector sel,void*) 
 
 long CtrlAltDelWindow::onCmdTaskManager(FXObject* sender,FXSelector sel,void*) {
 	//  (FXButton*)sender->disable();
+	// Erst den "sicheren Desktop" verlassen (exit stellt Arbeitsfläche
+	// und Taskleiste wieder her), dann den Task-Manager starten
+	system("{ sleep 0.5; taskmgr; } &");
 	getApp()->exit();
-	system("xterm -e htop &");
 
 	return 1;
 }

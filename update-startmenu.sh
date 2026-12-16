@@ -7,7 +7,7 @@
 #
 # Aufruf als normaler Benutzer im ice2k-Quellbaum: ./update-startmenu.sh
 # Baut und installiert IceWM, Xfe, i2kwelcome, runbox, i2ksearch, cmd, i2kdesk,
-# i2kshortcut, msgina,
+# i2kshortcut, msgina, taskmgr,
 # i2ksudo und ncpastat neu und kopiert die neuen Dateien nach ~/.icewm und
 # ~/.Xsession (icewm-dir/programs/sessionupdate); eigene Einstellungen
 # (preferences, toolbar, keys ...) bleiben unangetastet. Liegt in /etc/skel
@@ -24,9 +24,10 @@ if [ "$(id -u)" = 0 ]; then
 fi
 
 # "Personen suchen" (i2ksearch) fragt das Active Directory per LDAP mit
-# dem Kerberos-Ticket des Benutzers ab
+# dem Kerberos-Ticket des Benutzers ab; der Task-Manager (taskmgr) braucht
+# libXRes, um die Prozesse älterer X-Programme zu finden
 missing=""
-for p in ldap-utils libsasl2-modules-gssapi-mit; do
+for p in ldap-utils libsasl2-modules-gssapi-mit libxres-dev; do
 	dpkg -s "$p" >/dev/null 2>&1 || missing="$missing $p"
 done
 if [ -n "$missing" ]; then
@@ -43,6 +44,9 @@ echo "== IceWM bauen und installieren"
 	# asciidoctor und hat sich nicht geändert.
 	make -j"$(nproc)" -C src >/dev/null
 	sudo make -C src install >/dev/null
+	# Übersetzungen (z.B. "Task-Manager" im Kontextmenü der Taskleiste)
+	make -C po >/dev/null
+	sudo make -C po install >/dev/null
 )
 
 echo "== Xfe (Explorer) bauen und installieren"
@@ -60,8 +64,8 @@ echo "== Xfe (Explorer) bauen und installieren"
 	sudo make install >/dev/null
 )
 
-echo "== Erste Schritte, Ausführen, Suchen, Eingabeaufforderung, Desktop (i2kdesk) und Strg+Alt+Entf bauen und installieren"
-for d in welcome rundlg search cmd shell/i2kdesk shell/i2kshortcut msgina i2ksudo control/ncpastat; do
+echo "== Erste Schritte, Ausführen, Suchen, Eingabeaufforderung, Desktop (i2kdesk), Strg+Alt+Entf und Task-Manager bauen und installieren"
+for d in welcome rundlg search cmd shell/i2kdesk shell/i2kshortcut msgina taskmgr i2ksudo control/ncpastat; do
 	(
 		cd "$d"
 		make clean >/dev/null
@@ -74,7 +78,7 @@ done
 # Nach dem Installieren auf den Stand im Repo zurücksetzen, damit das
 # nächste "git pull" nicht an lokalen Änderungen scheitert.
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-	git checkout -- xfe-1.43.2 welcome rundlg msgina i2ksudo control/ncpastat 2>/dev/null || true
+	git checkout -- xfe-1.43.2 welcome rundlg msgina i2ksudo control/ncpastat icewm-3.3.1/po 2>/dev/null || true
 fi
 
 # Stand der Vorlage: "<Commit-Zeit> <Commit>" -- ice2k-session vergleicht
