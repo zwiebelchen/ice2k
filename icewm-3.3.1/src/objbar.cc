@@ -265,6 +265,28 @@ class QLButton: public ObjectButton {
 public:
     QLButton(QuickLaunch* ql, int index, DObject* obj) :
         ObjectButton(ql, obj), fQL(ql), fIndex(index) {}
+    // wie die Schnellstartleiste von Windows 2000: flach, beim Überfahren
+    // ein dünner erhabener Rahmen, gedrückt vertieft mit versetztem Symbol
+    virtual void paint(Graphics& g, const YRect& r) {
+        paintTaskbarBack(this, g, YRect(0, 0, width(), height()));
+        int w = int(width()), h = int(height());
+        bool down = (isPressed() || isArmed()) && isOver();
+        int o = down ? 1 : 0;
+        ref<YIcon> icon = getIcon();
+        int size = int(YIcon::smallSize());
+        if (icon != null)
+            icon->draw(g, (w - size) / 2 + o, (h - size) / 2 + o, size);
+        if (isOver() || down) {
+            YColor bg = baseColor();
+            int const t = (h - size) / 2 - 3, b = t + size + 5;
+            g.setColor(down ? bg.darker() : bg.brighter());
+            g.drawLine(0, t, w - 2, t);
+            g.drawLine(0, t, 0, b - 1);
+            g.setColor(down ? bg.brighter() : bg.darker());
+            g.drawLine(0, b, w - 1, b);
+            g.drawLine(w - 1, t, w - 1, b);
+        }
+    }
     virtual void handleButton(const XButtonEvent& up) {
         if (up.button == Button3) {
             if (up.type == ButtonRelease)

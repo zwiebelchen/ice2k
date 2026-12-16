@@ -64,7 +64,7 @@ if [ ! -d "$d/quicklaunch" ]; then
 			done
 			de=""
 			case "$name" in
-			"Show Desktop") de="Desktop anzeigen"; icon=desk ;;
+			"Show Desktop") de="Desktop anzeigen"; icon=win2k-showdesktop ;;
 			"My Computer") de="Arbeitsplatz" ;;
 			esac
 			f="$d/quicklaunch/$(printf '%s' "${de:-$name}" | tr '/' '_').desktop"
@@ -80,6 +80,15 @@ if [ ! -d "$d/quicklaunch" ]; then
 		cp -f "$src"/quicklaunch/*.desktop "$d/quicklaunch/" 2>/dev/null
 	fi
 fi
+
+# "Desktop anzeigen" hatte zuerst das Symbol des alten Startmenü-Eintrags
+# "Desktop" (desk) statt der Schreibunterlage von Windows 2000
+for f in "$d"/quicklaunch/*.desktop; do
+	[ -f "$f" ] || continue
+	if grep -q '^Icon=desk$' "$f" && grep -q 'icesh desktop' "$f"; then
+		sed -i 's/^Icon=desk$/Icon=win2k-showdesktop/' "$f"
+	fi
+done
 
 # Win+F öffnet "Suchen" wie unter Windows 2000 (eigene keys bleiben,
 # nur die fehlende Zeile wird ergänzt)

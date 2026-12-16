@@ -50,6 +50,7 @@ public:
     bool isPressed() const { return fPressed; }
     bool isSelected() const { return fSelected; }
     bool isArmed() const { return fArmed; }
+    bool isOver() const { return fOver; }
     bool isPopupActive() const { return fPopupActive; }
 
     virtual void actionPerformed(YAction action, unsigned int modifiers);
