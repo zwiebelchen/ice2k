@@ -3,6 +3,9 @@
 //#define drawBorderRectangle drawBorderRectangle2
 #include <fx.h>
 #include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include "branding.h"
 #include "res/foxres.h"
 
@@ -26,28 +29,54 @@ static void loadSettings() {
   }
 }
 
-int i2kBGetWinVersionInt() {
-	loadSettings();
-	char* windows = (char*)settings.readStringEntry("ICE2K", "windows", "2k");
+// Which Windows to look like. Order: ICE2K_WINDOWS (for trying things out), the
+// user's own choice in ~/.foxrc/Desktop, the system-wide switch shared with the
+// administrative tools (/etc/ice2k/edition, "windows=srv03"), Windows 2000.
+// Editions we have no artwork for yet fall back to the closest older one.
+// Writable on purpose: desk.cpp changes the returned string in place.
+static char version[16];
 
-	if (!strcmp(windows, "xp")) {
-		return ICE2K_BRAND_WINXP;
-	} else if (!strcmp(windows, "srv03")) {
-		return ICE2K_BRAND_WINSRV03;
-	} else {
-		return ICE2K_BRAND_WIN2K;
+static int setVersion(const char* value) {
+	char v[32];
+	size_t n = 0;
+	for (; value && *value && n < sizeof(v) - 1; value++)
+		if (!strchr(" \t\r\n\"", *value)) v[n++] = (*value >= 'A' && *value <= 'Z') ? *value + 32 : *value;
+	v[n] = '\0';
+	if (!strcmp(v, "2k") || !strcmp(v, "xp")) strcpy(version, v);
+	else if (!strncmp(v, "srv", 3) && v[3] >= '0' && v[3] <= '9') strcpy(version, "srv03");
+	else return 0;
+	return 1;
+}
+
+static void pickVersion() {
+	if (version[0] || setVersion(getenv("ICE2K_WINDOWS"))) return;
+	loadSettings();
+	if (setVersion(settings.readStringEntry("ICE2K", "windows", ""))) return;
+	if (FILE* f = fopen("/etc/ice2k/edition", "r")) {
+		char line[128];
+		int found = 0;
+		while (!found && fgets(line, sizeof(line), f)) {
+			char* p = line + strspn(line, " \t");
+			if (strncmp(p, "windows", 7)) continue;
+			p += 7 + strspn(p + 7, " \t");
+			if (*p == '=') found = setVersion(p + 1);
+		}
+		fclose(f);
+		if (found) return;
 	}
+	setVersion("2k");
+}
+
+int i2kBGetWinVersionInt() {
+	pickVersion();
+	if (!strcmp(version, "xp")) return ICE2K_BRAND_WINXP;
+	if (!strcmp(version, "srv03")) return ICE2K_BRAND_WINSRV03;
+	return ICE2K_BRAND_WIN2K;
 }
 
 char *i2kBGetWinVersion() {
-	loadSettings();
-	char* windows = (char*)settings.readStringEntry("ICE2K", "windows", "2k");
-
-	if (!strcmp(windows, "xp") || !strcmp(windows, "srv03")) {
-		return windows;
-	} else {
-		return (char*)"2k";
-	}
+	pickVersion();
+	return version;
 }
 
 const unsigned char *i2kBGetWinBrandingImage(size_t *size) {
