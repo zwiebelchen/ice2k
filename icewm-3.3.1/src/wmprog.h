@@ -46,6 +46,7 @@ public:
     virtual ~DProgram();
 
     virtual void open();
+    virtual mstring commandLine() const;
 
     static char *fullname(const char *exe);
     static DProgram *newProgram(

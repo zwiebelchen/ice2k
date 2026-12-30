@@ -18,6 +18,7 @@
 #include <string.h>
 
 extern YFont menuFont;
+extern YFont menuBoldFont;
 
 YMenuItem::YMenuItem(const mstring &name, int aHotCharPos, const mstring &param,
                      YAction action, YMenu *submenu) :
@@ -70,7 +71,10 @@ int YMenuItem::queryHeight(int &top, int &bottom, int &pad, unsigned iconSize) {
     if (iconSize == 0)
         iconSize = YIcon::menuSize();
     int height;
-    if (isSeparator()) {
+    if (fRowHeight > 0) {
+        top = bottom = pad = 0;
+        height = fRowHeight;
+    } else if (isSeparator()) {
         top = 0;
         bottom = 0;
         pad = 1;
@@ -111,7 +115,8 @@ int YMenuItem::getIconWidth(unsigned iconSize) const {
 }
 
 int YMenuItem::getNameWidth() {
-    return fName.nonempty() && menuFont ? menuFont->textWidth(fName) : 0;
+    const YFont& font = fBold && menuBoldFont ? menuBoldFont : menuFont;
+    return fName.nonempty() && font ? font->textWidth(fName) : 0;
 }
 
 int YMenuItem::getParamWidth() {

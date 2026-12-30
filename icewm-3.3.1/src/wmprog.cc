@@ -15,6 +15,7 @@
 #include "wmpref.h"
 #include "wmswitch.h"
 #include "intl.h"
+#include "shellmenu.h"
 #include <sys/stat.h>
 #include <time.h>
 
@@ -63,6 +64,21 @@ void DProgram::open() {
         smActionListener->runOnce(fRes, &fPid, fCmd.string(), fArgs.getCArray());
     else
         app()->runProgram(fCmd.string(), fArgs.getCArray());
+}
+
+mstring DProgram::commandLine() const {
+    if (fRestart || fCmd == null)
+        return null;
+    upath program(fCmd);
+    std::string line;
+    for (int i = 0; i < fArgs.getCount() && fArgs.getString(i); ++i) {
+        const char* arg = fArgs.getString(i);
+        if (i == 0 && strchr(arg, '/'))
+            arg = program.string();
+        if (i) line += " ";
+        line += shellmenu::quoteArg(arg);
+    }
+    return mstring(line.c_str());
 }
 
 DProgram *DProgram::newProgram(
@@ -411,6 +427,7 @@ HelpMenu::HelpMenu(
 
 void StartMenu::refresh() {
     MenuFileMenu::refresh();
+    shellmenu::applyStartFolder(app, this);
 
     if (showPrograms || (showRun && nonempty(runDlgCommand)) ||
         showWindowList || (!showTaskBar && showAbout) || showHelp ||

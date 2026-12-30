@@ -107,13 +107,25 @@ CHANGES IN THIS FORK (zwiebelchen/ice2k)
   of the fixed toolbar; changes in the folder show up by themselves. Two
   grips (left of the icons and at the start of the task buttons) resize
   the area (saved in ~/.icewm/cfg/quicklaunch-width); icons that do not
-  fit go into the "»" menu. Right click on an icon: Open, Delete, Rename,
-  Properties; on the bar: Open Folder and the window commands. Dropping
+  fit go into the "»" menu. Right click on an icon (also in "»"): the
+  original menu -- Open, Send To (Desktop, My Documents, Mail Recipient),
+  Cut, Copy, Paste, Create Shortcut, Delete, Rename, Properties; on the
+  bar: Open Folder and the window commands. Dropping
   files, folders, programs or .desktop files from the explorer (XDND)
   creates a shortcut. Delete/Rename/Properties (General, Shortcut tabs)
   are the dialogs of i2kshortcut (shell/i2kshortcut). Existing homes get
   the prog entries of their ~/.icewm/toolbar once (sessionupdate), new
   ones the defaults Show Desktop, Internet Explorer, Outlook Express.
+- Right click on an entry in Start > Programs (and its submenus): the menu
+  of Windows 2000 like in Quick Launch, plus "Sort by Name" (patched IceWM:
+  ymenu.cc, objmenu.cc, shellmenu.cc). Cut/Copy/Paste use the clipboard
+  format of the explorer (Xfe). The menu files stay untouched; the changes
+  of a user are kept in ~/.icewm/startmenu: shortcuts in Programs/<submenu>
+  (own entries, folders become submenus; X-Ice2k-Replaces=<name> takes the
+  place of an entry of the menu file), ".hidden" (deleted or replaced
+  entries) and ".sorted" (menus sorted by name). Entries go by their
+  displayed name, i.e. per language. Deleted entries come back by restoring
+  them from the Recycle Bin; removing ~/.icewm/startmenu resets the menu.
 - Task Manager (taskmgr/): "Windows Task Manager" of Windows 2000 with
   the tabs Applications (windows with a taskbar button: End Task, Switch
   To, New Task, right click menu, Windows menu: tile, cascade, minimize,

@@ -20,6 +20,28 @@ static YColorName disabledMenuItemFg(&clrDisabledMenuItemText);
 static YColorName disabledMenuItemSt(&clrDisabledMenuItemShadow);
 
 YFont menuFont;
+YFont menuBoldFont;
+
+// Fette Variante der Menüschrift (Standardbefehl eines Kontextmenüs)
+static void loadMenuBoldFont() {
+    static char* core = nullptr;
+    static char* xft = nullptr;
+    delete[] core;
+    delete[] xft;
+    core = xft = nullptr;
+    if (menuFontName.haveCore()) {
+        mstring name(menuFontName.coreName());
+        int k = name.find("-medium-");
+        if (k >= 0)
+            name = name.substring(0, k) + "-bold-" + name.substring(k + 8);
+        core = newstr(name);
+    }
+    if (menuFontName.haveXft())
+        xft = newstr(mstring(menuFontName.xftName(), ":bold"));
+    const char* names[2] = { core, xft };
+    YFontName bold(&names[0], &names[1]);
+    menuBoldFont = bold;
+}
 
 ref<YPixmap> menusepPixmap;
 ref<YPixmap> menuselPixmap;
@@ -61,6 +83,10 @@ YMenu::YMenu(YWindow *parent):
     paintedItem = selectedItem = -1;
     paramPos = namePos = 0;
     submenuItem = -1;
+    fContext = nullptr;
+    fSwallowRelease = false;
+    fContextStyle = false;
+    iconPos = 0;
     fPopup = nullptr;
     fActionListener = nullptr;
     fPopupActive = nullptr;
@@ -97,13 +123,15 @@ YMenu::~YMenu() {
     fGradient = null;
     fMenusel = null;
     removeAll();
-    if (--fMenuObjectCount == 0)
+    if (--fMenuObjectCount == 0) {
         menuFont = null;
+        menuBoldFont = null;
+    }
 }
 
 void YMenu::activatePopup(int flags) {
     repaint();
-    if (popupFlags() & pfButtonDown)
+    if ((popupFlags() & pfButtonDown) || fContextStyle)
         focusItem(-1);
     else {
         if (menuMouseTracking && (flags & pfButtonDown))
@@ -320,7 +348,15 @@ bool YMenu::handleKey(const XKeyEvent &key) {
 
     if (key.type == KeyPress) {
         if ((m & ~ShiftMask) == 0) {
-            if (k == XK_Escape) {
+            if (k == XK_Escape && prevPopup() && fContextStyle) {
+                cancelPopup();      // nur das Kontextmenü schließen
+            } else if (((k == XK_Menu && m == 0) || (k == XK_F10 && m == ShiftMask))
+                       && selectedItem != -1 && hasContextMenu(selectedItem)) {
+                int xp, yp;
+                unsigned ih;
+                findItemPos(selectedItem, xp, yp, ih);
+                openContextMenu(selectedItem, x() + int(width()) / 2, y() + yp + int(ih) / 2);
+            } else if (k == XK_Escape) {
                 YPopupWindow::finishPopup();
             } else if (k == XK_Left || k == XK_KP_Left) {
                 if (prevPopup())
@@ -381,7 +417,53 @@ bool YMenu::handleKey(const XKeyEvent &key) {
     return YPopupWindow::handleKey(key);
 }
 
+void YMenu::openContextMenu(int item, int x_root, int y_root) {
+    hideSubmenu();
+    focusItem(item);
+    YMenu* menu = contextMenu(item);
+    if (menu == nullptr)
+        return;
+    if (fMenuTimer)
+        fMenuTimer->disableTimerListener(this);
+    if (menu->popup(nullptr, this, nullptr, x_root, y_root,
+                    pfCanFlipVertical | pfCanFlipHorizontal)) {
+        fPopup = fContext = menu;
+        submenuItem = item;
+    }
+}
+
 void YMenu::handleButton(const XButtonEvent &button) {
+    if (fContext) {
+        // Kontextmenü offen: ein Klick daneben schließt zuerst nur dieses
+        if (button.type != ButtonPress)
+            return;
+        bool inside = false;
+        for (YPopupWindow* p = this; p; p = p->prevPopup())
+            inside |= p->geometry().contains(button.x_root, button.y_root);
+        hideSubmenu();
+        if (inside && button.button != Button3) {
+            fSwallowRelease = true;
+            return;
+        }
+    }
+    if (fSwallowRelease) {
+        if (button.type == ButtonRelease)
+            fSwallowRelease = false;
+        return;
+    }
+    if (button.button == Button3) {
+        int const item = geometry().contains(button.x_root, button.y_root)
+                       ? findItem(button.x_root - x(), button.y_root - y()) : -1;
+        if (item != -1 && hasContextMenu(item)) {
+            if (button.type == ButtonPress) {
+                hideSubmenu();
+                focusItem(item);
+            } else {
+                openContextMenu(item, button.x_root, button.y_root);
+            }
+            return;
+        }
+    }
     if (button.button == Button5) {
         if (button.type == ButtonPress && itemCount() > 0) {
             if (inrange(button.x_root, x(), x() + int(width()) - 1)) {
@@ -475,6 +557,8 @@ void YMenu::handleButton(const XButtonEvent &button) {
 }
 
 void YMenu::handleMotion(const XMotionEvent &motion) {
+    if (fContext)
+        return;
     if (motion.x_root >= x() &&
         motion.y_root >= y() &&
         motion.x_root < int (x() + width()) &&
@@ -567,6 +651,8 @@ void YMenu::trackMotion(const int x_root, const int y_root,
 }
 
 void YMenu::handleMotionOutside(bool top, const XMotionEvent &motion) {
+    if (fContext)
+        return;
     bool isButton =
         (motion.state & (Button1Mask |
                          Button2Mask |
@@ -843,6 +929,24 @@ void YMenu::getOffsets(int &left, int &top, int &right, int &bottom) {
     //}
 }
 
+void YMenu::setContextStyle() {
+    fContextStyle = true;
+    if (menuBoldFont == null)
+        loadMenuBoldFont();
+    bool icons = false;
+    for (YMenuItem* item : fItems)
+        icons |= item->getIcon() != null;
+    for (YMenuItem* item : fItems)
+        item->setRowHeight(item->isSeparator() ? 9 : icons ? 22 : 17);
+}
+
+void YMenu::removeItem(int item) {
+    if (inrange(item, 0, itemCount() - 1)) {
+        paintedItem = selectedItem = -1;
+        fItems.remove(item);
+    }
+}
+
 unsigned YMenu::iconSize() const {
     return fIconSize ? fIconSize : YIcon::menuSize();
 }
@@ -987,6 +1091,17 @@ void YMenu::sizePopup(int hspace) {
     paramPos = namePos + 2 + maxName + 6;
     int width = paramPos + maxParam + 4 + r + 10;
     height += b;
+
+    if (fContextStyle) {
+        bool icons = false;
+        for (YMenuItem* mitem : fItems)
+            icons |= mitem->getIcon() != null;
+        iconPos = 9;
+        namePos = icons ? 30 : 19;
+        width = namePos + maxName + (icons ? 28 : 24);
+        paramPos = width;
+        height += 1;
+    }
 
     if (menubackPixbuf != null) {
         if (fGradient == null ||
@@ -1177,7 +1292,7 @@ void YMenu::paintItem(Graphics &g, const int i, const int l, const int t,
                : disabledMenuItemFg);
     g.setColor(fg);
     if (menuFont) {
-        g.setFont(menuFont);
+        g.setFont(mitem->isBold() && menuBoldFont ? menuBoldFont : menuFont);
     }
 
     int delta = active;
@@ -1193,7 +1308,7 @@ void YMenu::paintItem(Graphics &g, const int i, const int l, const int t,
     }
     else if (mitem->getIcon() != null) {
         int size = iconSize();
-        int dx = l + 1 + delta;
+        int dx = fContextStyle ? iconPos : l + 1 + delta;
         int dy = t + delta + top + pad +
                    (eh - top - pad * 2 - bottom - size) / 2;
         mitem->getIcon()->draw(g, dx, dy, size);
@@ -1210,13 +1325,13 @@ void YMenu::paintItem(Graphics &g, const int i, const int l, const int t,
                        menuBg->brighter());
             g.drawStringEllipsis(1 + delta + namePos, 1 + baseLine,
                                  name, maxWidth);
-            if (mitem->getHotCharPos() != -1)
+            if (mitem->getHotCharPos() != -1 && !fContextStyle)
                 g.drawCharUnderline(1 + delta + namePos, 1 + baseLine,
                                     name, mitem->getHotCharPos());
         }
         g.setColor(fg);
         g.drawStringEllipsis(delta + namePos, baseLine, name, maxWidth);
-        if (mitem->getHotCharPos() != -1)
+        if (mitem->getHotCharPos() != -1 && !fContextStyle)
             g.drawCharUnderline(delta + namePos, baseLine,
                                 name, mitem->getHotCharPos());
     }
@@ -1247,6 +1362,13 @@ void YMenu::paintItem(Graphics &g, const int i, const int l, const int t,
             }
             delta = (delta && active);
         }
+        if (fContextStyle) {
+            // Pfeil des Originals: 4 Pixel breit, 7 hoch
+            int const ax = int(width()) - 12, ay = t + (eh - 7) / 2;
+            g.setColor(fg);
+            for (int k = 0; k < 4; k++)
+                g.fillRect(ax + k, ay + k, 1, 7 - 2 * k);
+        } else
         if (wmLook == lookGtk || wmLook == lookMotif) {
             int asize = 9;
             int ax = delta + width() - r - 1 - asize * 3 / 2;
@@ -1300,7 +1422,12 @@ void YMenu::paint(Graphics &g, const YRect &r1) {
     for (int i = 0; i < itemCount(); i++) {
         int ih = getItem(i)->queryHeight(top, bottom, pad, iconSize());
         if (iy < r1.y() + int(r1.height()) && iy + ih > r1.y()) {
-            if (ih <= 8) {
+            if (fContextStyle && getItem(i)->isSeparator()) {
+                g.setColor(menuBg->darker());
+                g.drawLine(3, iy + 3, width() - 4, iy + 3);
+                g.setColor(menuBg->brighter());
+                g.drawLine(3, iy + 4, width() - 4, iy + 4);
+            } else if (ih <= 8) {
                 drawSeparator(g, 1 + sideWidth(), iy, width() - 2);
             } else {
                 paintItem(g, i, l, iy, r, r1.y(), r1.y() + r1.height(),
@@ -1316,6 +1443,7 @@ void YMenu::hideSubmenu() {
         fPopup->popdown();
     fPopup = nullptr;
     fPopupActive = nullptr;
+    fContext = nullptr;
     submenuItem = -1;
 }
 

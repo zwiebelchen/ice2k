@@ -38,7 +38,13 @@ fi
 echo "== IceWM bauen und installieren"
 (
 	cd icewm-3.3.1
-	[ -x configure ] || autoreconf -vif >/dev/null
+	# Neue Quelldateien stehen in Makefile.am; IceWMs make erzeugt die
+	# Makefiles nicht selbst neu (maintainer mode). Darum nach einem
+	# git pull mit geänderter Makefile.am automake und configure wiederholen.
+	if [ ! -x configure ] || [ src/Makefile.am -nt src/Makefile.in ] || [ configure.ac -nt configure ]; then
+		autoreconf -vif >/dev/null
+		./configure >/dev/null
+	fi
 	[ -f Makefile ] || ./configure >/dev/null
 	# Nur die Programme (src) bauen: die HTML-Doku braucht markdown oder
 	# asciidoctor und hat sich nicht geändert.

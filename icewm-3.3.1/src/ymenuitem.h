@@ -44,6 +44,11 @@ public:
     bool isSeparator() { return getName() == null && getSubmenu() == nullptr; }
 
     void setIcon(ref<YIcon> icon);
+
+    // ice2k: Standardbefehl eines Kontextmenüs (fett) und feste Zeilenhöhe
+    void setBold(bool bold) { fBold = bold; }
+    bool isBold() const { return fBold; }
+    void setRowHeight(int height) { fRowHeight = height; }
 private:
     mstring fName;
     mstring fParam;
@@ -53,6 +58,8 @@ private:
     ref<YIcon> fIcon;
     bool fChecked;
     bool fEnabled;
+    bool fBold = false;
+    int fRowHeight = 0;
 };
 
 #endif

@@ -39,6 +39,7 @@ private:
 #include "ybutton.h"
 #include "ytimer.h"
 #include "upath.h"
+#include "shellmenu.h"
 #include <vector>
 #include <string>
 
@@ -102,16 +103,16 @@ public:
     void fillChevronMenu(YMenu *menu);
     void openItem(int index);
 
-    struct Item {
-        std::string path, name, exec, icon;
-    };
+    YMenu* createItemMenu(int index);
+    int firstHidden() const { return fHidden; }
+
+    typedef shellmenu::Entry Item;
 
 private:
     void reload();
     void layoutItems();
     long signature();
     int naturalWidth() const;
-    void runHelper(const char *mode, const std::string &path);
     void sendFinished(bool accepted);
 
     IApp *fApp;
@@ -121,13 +122,14 @@ private:
     QLGrip *fGripLeft, *fGripRight;
     QLChevron *fChevron;
     YMenu *fMenu;
+    ShellItemMenu *fItemMenu;    // = fMenu, wenn das Menü eines Symbols offen ist
     lazy<YTimer> fTimer;
     long fSignature;
     int fContent;        // Breite zwischen den Schiebern
     int fHidden;         // erstes nicht sichtbares Symbol
     int fMenuItem;       // Symbol des offenen Kontextmenüs
     Window fDropSource;
-    YAction fActOpen, fActDelete, fActRename, fActProps, fActFolder;
+    YAction fActFolder;
     std::vector<YAction> fItemActions;
 };
 

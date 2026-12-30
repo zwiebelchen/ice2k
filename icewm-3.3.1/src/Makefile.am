@@ -350,6 +350,8 @@ icewm_SOURCES = \
 	browse.h \
 	wmmenu.cc \
 	wmprog.cc \
+	shellmenu.cc \
+	shellmenu.h \
 	wmprog.h \
 	wmpref.cc \
 	wmpref.h \
@@ -604,6 +606,8 @@ testmenus_SOURCES = \
 	prefs.h \
 	wmmenu.cc \
 	wmprog.cc \
+	shellmenu.cc \
+	shellmenu.h \
 	wmprog.h \
 	wmaction.h \
 	ascii.h \

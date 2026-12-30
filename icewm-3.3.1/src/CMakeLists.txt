@@ -453,7 +453,7 @@ SET(ICEWM_SRCS
     wmframe.cc wmbutton.cc wmminiicon.cc wmtitle.cc
     movesize.cc themes.cc decorate.cc browse.cc
     objbar.cc objbutton.cc objmenu.cc wmdock.cc
-    wmmenu.cc wmprog.cc wmpref.cc atasks.cc aworkspaces.cc
+    wmmenu.cc wmprog.cc shellmenu.cc wmpref.cc atasks.cc aworkspaces.cc
     amailbox.cc aclock.cc acpustatus.cc amemstatus.cc
     applet.cc apppstatus.cc aaddressbar.cc
     akeyboard.cc aapm.cc atray.cc ysmapp.cc yxtray.cc

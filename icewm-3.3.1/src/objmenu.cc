@@ -3,15 +3,31 @@
 
 ObjectMenu::ObjectMenu(YActionListener* actionListener, YWindow* parent):
     YMenu(parent),
-    wmActionListener(actionListener)
+    wmActionListener(actionListener),
+    fContext(nullptr)
 {
     YMenu::setActionListener(this);
 }
 
 ObjectMenu::~ObjectMenu() {
+    delete fContext;
     for (const ObjectAction& obj : fArray) {
         delete obj.object;
     }
+}
+
+void ObjectMenu::setItemContext(MenuItemContext* context) {
+    if (context != fContext) {
+        delete fContext;
+        fContext = context;
+    }
+}
+
+DObject* ObjectMenu::findObject(YAction action) const {
+    for (const ObjectAction& obj : fArray)
+        if (obj.action == action)
+            return obj.object;
+    return nullptr;
 }
 
 void ObjectMenu::actionPerformed(YAction action, unsigned modifiers) {
@@ -30,9 +46,9 @@ void ObjectMenu::addObject(DObject* object) {
     addObject(object, nullptr, nullptr, false);
 }
 
-YMenuItem* ObjectMenu::getObjectItem(DObject* object) {
+YMenuItem* ObjectMenu::getObjectItem(DObject* object, int hotCharPos) {
     YAction action;
-    YMenuItem* item = new YMenuItem(object->getName(), -3, null, action, nullptr);
+    YMenuItem* item = new YMenuItem(object->getName(), hotCharPos, null, action, nullptr);
     if (item) {
         fArray += ObjectAction(object, action);
     }

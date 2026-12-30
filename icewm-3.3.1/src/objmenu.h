@@ -7,6 +7,15 @@
 #include "obj.h"
 
 class DObject;
+class ObjectMenu;
+
+// ice2k: Kontextmenüs für die Einträge eines Menüs (shellmenu.cc)
+class MenuItemContext {
+public:
+    virtual ~MenuItemContext() {}
+    virtual bool hasContext(int item) = 0;
+    virtual YMenu* contextMenu(int item) = 0;
+};
 
 class ObjectMenu:
     public YMenu,
@@ -24,7 +33,16 @@ public:
 
     YMenuItem* addObject(DObject* object, const char* icon,
                          ObjectMenu* sub = nullptr, bool check = false);
-    YMenuItem* getObjectItem(DObject* object);
+    YMenuItem* getObjectItem(DObject* object, int hotCharPos = -3);
+    DObject* findObject(YAction action) const;
+
+    void setItemContext(MenuItemContext* context);
+    bool hasContextMenu(int item) override {
+        return fContext && fContext->hasContext(item);
+    }
+    YMenu* contextMenu(int item) override {
+        return fContext ? fContext->contextMenu(item) : nullptr;
+    }
 
     void setActionListener(YActionListener* al) override {
         wmActionListener = al;
@@ -43,6 +61,7 @@ private:
     ArrayType fArray;
 
     YActionListener* wmActionListener;
+    MenuItemContext* fContext;
 };
 
 #endif

@@ -6,10 +6,22 @@
 //   i2kshortcut --properties DATEI   "Eigenschaften von ..." mit den
 //                                    Registerkarten Allgemein und
 //                                    Verknüpfung
+//   i2kshortcut --cut|--copy DATEI   in die Zwischenablage (bleibt im
+//                                    Hintergrund, bis sie jemand übernimmt)
+//   i2kshortcut --paste ORDNER [NAMEN...]        "Einfügen"
+//   i2kshortcut --link DATEI ORDNER [NAMEN...]   "Verknüpfung erstellen"
+//   i2kshortcut --send-desktop|--send-documents|--send-mail DATEI
+//                                    "Senden an"
+//
+// NAMEN sind im Ordner schon vergebene Anzeigenamen (Startmenü: auch die
+// Einträge der Menüdatei). Mit "--adopted LISTE SCHLÜSSEL" vor dem Befehl
+// ist DATEI eine gerade angelegte Kopie eines Eintrags der Menüdatei:
+// bleibt sie unverändert (Abbrechen), wird sie samt der Zeile SCHLÜSSEL in
+// LISTE wieder entfernt.
 //
 // Verknüpfungen sind .desktop-Dateien (Name, Exec, Path, Comment, Icon);
 // andere Dateien werden nur umbenannt bzw. gelöscht. Benutzt von der
-// Schnellstartleiste (IceWM, objbar.cc).
+// Schnellstartleiste und vom Startmenü (IceWM, objbar.cc, shellmenu.cc).
 
 #include <fx.h>
 #include <FXPNGIcon.h>
@@ -18,10 +30,12 @@
 #include <FXGIFImage.h>
 
 #include <X11/Xlib.h>
+#include <X11/Xatom.h>
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/select.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <time.h>
@@ -636,27 +650,378 @@ static int cmdProperties(FXApp* app, const std::string& path) {
 }
 
 // ---------------------------------------------------------------------------
+// Verknüpfungen anlegen und kopieren
+
+typedef std::vector<std::string> Names;
+
+static bool contains(const Names& names, const std::string& n) {
+	for (auto& x : names) if (x == n) return true;
+	return false;
+}
+
+// Anzeigenamen der Dateien eines Ordners
+static Names namesIn(const std::string& dir) {
+	Names names;
+	FXString* list = NULL;
+	FXint n = FXDir::listFiles(list, dir.c_str(), "*", FXDir::AllFiles | FXDir::AllDirs | FXDir::NoParent);
+	for (FXint i = 0; i < n; i++) names.push_back(displayName(dir + "/" + list[i].text()));
+	delete[] list;
+	return names;
+}
+
+static bool nameFree(const std::string& dir, const std::string& name, const std::string& ext, const Names& names) {
+	std::string clean;
+	for (char c : name) clean += (c == '/') ? '_' : c;
+	return !contains(names, name) && !fileExists(dir + "/" + clean + ext);
+}
+
+// "Name", "Name (2)", "Name (3)" ...
+static std::string numberedName(const std::string& dir, const std::string& name, const std::string& ext, const Names& names) {
+	std::string r = name;
+	for (int n = 2; !nameFree(dir, r, ext, names); n++) r = name + " (" + std::to_string(n) + ")";
+	return r;
+}
+
+// "Kopie von Name", "Kopie (2) von Name" ...
+static std::string copyName(const std::string& dir, const std::string& name, const std::string& ext, const Names& names) {
+	std::string r = TR("Copy of ", "Kopie von ") + name;
+	for (int n = 2; !nameFree(dir, r, ext, names); n++)
+		r = std::string(TR("Copy (", "Kopie (")) + std::to_string(n) + TR(") of ", ") von ") + name;
+	return r;
+}
+
+static std::string pathFor(const std::string& dir, const std::string& name, const std::string& ext) {
+	std::string clean;
+	for (char c : name) clean += (c == '/') ? '_' : c;
+	return dir + "/" + clean + ext;
+}
+
+// .desktop-Datei unter neuem Namen ablegen (Name in allen Sprachen, in
+// denen die Datei einen hat, sonst wäre der neue nicht zu sehen)
+static bool saveShortcutAs(Desktop d, const std::string& dst, const std::string& name, bool renamed) {
+	if (renamed || d.get("Name").empty()) {
+		d.set("Name", name);
+		for (const char* k : { "Name[de]", "Name[de_DE]" })
+			if (!d.get(k).empty()) d.set(k, name);
+	}
+	std::vector<std::string> keep;
+	for (auto& l : d.lines)
+		if (l.compare(0, 17, "X-Ice2k-Replaces=") != 0) keep.push_back(l);
+	d.lines = keep;
+	return d.save(dst);
+}
+
+static int copyFailed(const std::string& path) {
+	errorBox(NULL, TR("Error Copying File", "Fehler beim Kopieren der Datei"),
+	         std::string(TR("Cannot copy ", "Kopieren nicht möglich: ")) + displayName(path));
+	return 1;
+}
+
+// Verknüpfung in dir: von einer Verknüpfung eine zweite, sonst eine neue
+// auf die Datei
+static int makeLink(const std::string& path, const std::string& dir, Names names) {
+	runWait("mkdir -p " + shellQuote(dir));
+	for (auto& n : namesIn(dir)) names.push_back(n);
+	std::string old = displayName(path);
+	Desktop d;
+	if (isDesktopFile(path)) {
+		if (!d.load(path)) return copyFailed(path);
+	} else {
+		struct stat st;
+		bool isDir = stat(path.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
+		bool exec = !isDir && access(path.c_str(), X_OK) == 0;
+		old = TR("Shortcut to ", "Verknüpfung mit ") + old;
+		d.set("Type", "Application");
+		d.set("Name", old);
+		d.set("Exec", (isDir ? "xfe " : exec ? "" : "xdg-open ") + shellQuote(path));
+		d.set("Icon", isDir ? "folder" : exec ? "app" : "document");
+	}
+	std::string name = numberedName(dir, old, ".desktop", names);
+	if (!saveShortcutAs(d, pathFor(dir, name, ".desktop"), name, name != old)) return copyFailed(path);
+	return 0;
+}
+
+// Datei in dir kopieren; gibt es den Namen dort schon: "Kopie von ..."
+static int copyTo(const std::string& path, const std::string& dir, Names names) {
+	runWait("mkdir -p " + shellQuote(dir));
+	for (auto& n : namesIn(dir)) names.push_back(n);
+	std::string old = displayName(path);
+	bool desktop = isDesktopFile(path);
+	std::string ext = desktop ? ".desktop" : "";
+	std::string name = nameFree(dir, old, ext, names) ? old : copyName(dir, old, ext, names);
+	std::string dst = pathFor(dir, name, ext);
+	if (desktop) {
+		Desktop d;
+		return d.load(path) && saveShortcutAs(d, dst, name, name != old) ? 0 : copyFailed(path);
+	}
+	return runWait("cp -a -- " + shellQuote(path) + " " + shellQuote(dst)) == 0 ? 0 : copyFailed(path);
+}
+
+static int moveTo(const std::string& path, const std::string& dir, Names names) {
+	if (dirOf(path) == dir) return 0;
+	runWait("mkdir -p " + shellQuote(dir));
+	for (auto& n : namesIn(dir)) names.push_back(n);
+	std::string old = displayName(path);
+	std::string ext = isDesktopFile(path) ? ".desktop" : "";
+	std::string name = numberedName(dir, old, ext, names);
+	std::string dst = pathFor(dir, name, ext);
+	bool ok;
+	if (!ext.empty()) {
+		Desktop d;
+		ok = d.load(path) && saveShortcutAs(d, dst, name, name != old) && unlink(path.c_str()) == 0;
+	} else {
+		ok = runWait("mv -n -- " + shellQuote(path) + " " + shellQuote(dst)) == 0 && !fileExists(path);
+	}
+	if (ok) return 0;
+	errorBox(NULL, TR("Error Moving File", "Fehler beim Verschieben der Datei"),
+	         std::string(TR("Cannot move ", "Verschieben nicht möglich: ")) + old);
+	return 1;
+}
+
+// ---------------------------------------------------------------------------
+// Zwischenablage: dieselben Formate wie Xfe, damit Ausschneiden/Kopieren
+// auch mit dem Explorer zusammenspielt
+
+static std::string uriOf(const std::string& path) {
+	std::string r = "file://";
+	for (unsigned char c : path) {
+		if (isalnum(c) || strchr("/-_.~", c)) r += (char)c;
+		else { char h[4]; snprintf(h, sizeof h, "%%%02X", c); r += h; }
+	}
+	return r;
+}
+
+static std::string pathOfUri(const std::string& uri) {
+	std::string u = trim(uri), r;
+	if (u.compare(0, 7, "file://") == 0) u = u.substr(7);
+	else if (u.compare(0, 5, "file:") == 0) u = u.substr(5);
+	if (!u.empty() && u[0] != '/' && u.find('/') != std::string::npos) u = u.substr(u.find('/'));   // Rechnername
+	for (size_t i = 0; i < u.size(); i++) {
+		if (u[i] == '%' && i + 2 < u.size() && isxdigit((unsigned char)u[i + 1]) && isxdigit((unsigned char)u[i + 2])) {
+			r += (char)strtol(u.substr(i + 1, 2).c_str(), NULL, 16);
+			i += 2;
+		} else r += u[i];
+	}
+	return r.empty() || r[0] != '/' ? "" : r;
+}
+
+static int cmdClipboard(const std::string& path, bool cut) {
+	Display* dpy = XOpenDisplay(NULL);
+	if (!dpy) return 1;
+	Atom clip = XInternAtom(dpy, "CLIPBOARD", False), targets = XInternAtom(dpy, "TARGETS", False);
+	Atom gnome = XInternAtom(dpy, "x-special/gnome-copied-files", False);
+	Atom uris = XInternAtom(dpy, "text/uri-list", False);
+	Atom kde = XInternAtom(dpy, "application/x-kde-cutselection", False);
+	Window win = XCreateSimpleWindow(dpy, DefaultRootWindow(dpy), -10, -10, 1, 1, 0, 0, 0);
+	XSetSelectionOwner(dpy, clip, win, CurrentTime);
+	if (XGetSelectionOwner(dpy, clip) != win) return 1;
+	std::string uri = uriOf(path);
+	for (;;) {
+		// Ist die Datei verschoben oder gelöscht, gibt es nichts mehr einzufügen
+		if (!XPending(dpy)) {
+			if (!fileExists(path)) break;
+			fd_set fds;
+			FD_ZERO(&fds);
+			FD_SET(ConnectionNumber(dpy), &fds);
+			struct timeval tv = { 2, 0 };
+			select(ConnectionNumber(dpy) + 1, &fds, NULL, NULL, &tv);
+			continue;
+		}
+		XEvent ev;
+		XNextEvent(dpy, &ev);
+		if (ev.type == SelectionClear) break;
+		if (ev.type != SelectionRequest) continue;
+		XSelectionRequestEvent& rq = ev.xselectionrequest;
+		XEvent re;
+		memset(&re, 0, sizeof re);
+		re.xselection.type = SelectionNotify;
+		re.xselection.requestor = rq.requestor;
+		re.xselection.selection = rq.selection;
+		re.xselection.target = rq.target;
+		re.xselection.time = rq.time;
+		re.xselection.property = rq.property != None ? rq.property : rq.target;
+		std::string data;
+		if (rq.target == targets) {
+			Atom list[] = { targets, gnome, uris, kde };
+			XChangeProperty(dpy, rq.requestor, re.xselection.property, XA_ATOM, 32, PropModeReplace, (unsigned char*)list, 4);
+		} else if (rq.target == gnome) data = std::string(cut ? "cut\n" : "copy\n") + uri;
+		else if (rq.target == uris) data = uri + "\r\n";
+		else if (rq.target == kde) data = cut ? "1" : "0";
+		else re.xselection.property = None;
+		if (!data.empty())
+			XChangeProperty(dpy, rq.requestor, re.xselection.property, rq.target, 8, PropModeReplace,
+			                (const unsigned char*)data.data(), data.size());
+		XSendEvent(dpy, rq.requestor, False, 0, &re);
+		XFlush(dpy);
+	}
+	XCloseDisplay(dpy);
+	return 0;
+}
+
+static std::string readClipboard(Display* dpy, Window win, const char* format) {
+	Atom clip = XInternAtom(dpy, "CLIPBOARD", False), target = XInternAtom(dpy, format, False);
+	Atom prop = XInternAtom(dpy, "ICE2K_PASTE", False);
+	XConvertSelection(dpy, clip, target, prop, win, CurrentTime);
+	XEvent ev;
+	for (int i = 0; i < 200; i++, usleep(10000)) {
+		if (!XCheckTypedWindowEvent(dpy, win, SelectionNotify, &ev)) continue;
+		if (ev.xselection.property == None) return "";
+		Atom type;
+		int fmt;
+		unsigned long count, left;
+		unsigned char* data = NULL;
+		std::string r;
+		if (XGetWindowProperty(dpy, win, prop, 0, 1 << 20, True, AnyPropertyType, &type, &fmt, &count, &left, &data) == Success && data) {
+			if (fmt == 8) r.assign((char*)data, count);
+			XFree(data);
+		}
+		return r;
+	}
+	return "";
+}
+
+static int cmdPaste(const std::string& dir, const Names& names) {
+	Display* dpy = XOpenDisplay(NULL);
+	if (!dpy) return 1;
+	Window win = XCreateSimpleWindow(dpy, DefaultRootWindow(dpy), -10, -10, 1, 1, 0, 0, 0);
+	std::string data = readClipboard(dpy, win, "x-special/gnome-copied-files");
+	if (data.empty()) data = readClipboard(dpy, win, "text/uri-list");
+	bool cut = false;
+	int r = 0;
+	size_t a = 0;
+	while (a < data.size()) {
+		size_t b = data.find('\n', a);
+		if (b == std::string::npos) b = data.size();
+		std::string l = trim(data.substr(a, b - a));
+		a = b + 1;
+		if (l == "cut" || l == "copy") { cut = l == "cut"; continue; }
+		if (l.empty() || l[0] == '#') continue;
+		std::string p = pathOfUri(l);
+		while (p.size() > 1 && p.back() == '/') p.pop_back();
+		if (p.empty() || !fileExists(p)) continue;
+		if (dir == p || dir.compare(0, p.size() + 1, p + "/") == 0) {
+			errorBox(NULL, TR("Error Copying File", "Fehler beim Kopieren der Datei"),
+			         TR("The destination folder is a subfolder of the source folder.",
+			            "Der Zielordner ist ein Unterordner des Quellordners."));
+			r = 1;
+			continue;
+		}
+		r |= cut ? moveTo(p, dir, names) : copyTo(p, dir, names);
+	}
+	// Ausgeschnittenes lässt sich nur einmal einfügen
+	if (cut && r == 0) XSetSelectionOwner(dpy, XInternAtom(dpy, "CLIPBOARD", False), None, CurrentTime);
+	XCloseDisplay(dpy);
+	return r;
+}
+
+// ---------------------------------------------------------------------------
+// Senden an
+
+// wie i2kdesk: Desktop-Ordner, ohne Einrichtung ~/Desktop
+static std::string desktopDir() {
+	std::string d;
+	FILE* p = popen("xdg-user-dir DESKTOP 2>/dev/null", "r");
+	if (p) {
+		char buf[4096];
+		while (fgets(buf, sizeof buf, p)) d += buf;
+		pclose(p);
+	}
+	d = trim(d);
+	while (d.size() > 1 && d.back() == '/') d.pop_back();
+	return d.empty() || d == homeDir() ? homeDir() + "/Desktop" : d;
+}
+
+static bool haveProgram(const char* name) {
+	return runWait(std::string("command -v ") + name + " >/dev/null 2>&1") == 0;
+}
+
+// Neue Nachricht mit der Datei als Anlage
+static int cmdSendMail(const std::string& path) {
+	std::string cmd;
+	if (haveProgram("thunderbird")) cmd = "thunderbird -compose " + shellQuote("attachment='" + uriOf(path) + "'");
+	else if (haveProgram("mutt")) cmd = "xterm -title mutt -e mutt -a " + shellQuote(path) + " --";
+	else if (haveProgram("xdg-email")) cmd = "xdg-email --attach " + shellQuote(path);
+	else {
+		errorBox(NULL, TR("Send To", "Senden an"), TR("There is no e-mail program installed.", "Es ist kein E-Mail-Programm installiert."));
+		return 1;
+	}
+	return runWait(cmd);
+}
+
+// ---------------------------------------------------------------------------
+// Eintrag der Menüdatei: Kopie zurücknehmen, wenn sie unverändert blieb
+
+struct Adopted {
+	std::string list, key, path;
+	Desktop before;
+	struct stat st;
+	void begin(const std::string& p) {
+		path = p;
+		before.load(p);
+		if (stat(p.c_str(), &st) != 0) st.st_mode = 0;
+	}
+	void end() {
+		Desktop now;
+		struct stat s;
+		if (list.empty() || stat(path.c_str(), &s) != 0 || s.st_mode != st.st_mode ||
+		    !now.load(path) || now.lines != before.lines) return;
+		Desktop l, keep;   // hier nur als Zeilenliste
+		if (!l.load(list)) return;
+		for (auto& x : l.lines) if (x != key) keep.lines.push_back(x);
+		if (keep.save(list)) unlink(path.c_str());
+	}
+};
+
+// ---------------------------------------------------------------------------
 
 int main(int argc, char* argv[]) {
+	Adopted adopted;
+	if (argc > 3 && !strcmp(argv[1], "--adopted")) {
+		adopted.list = argv[2];
+		adopted.key = argv[3];
+		argv[3] = argv[0];
+		argv += 3;
+		argc -= 3;
+	}
 	if (argc < 3) {
-		fprintf(stderr, "%s", TR("Usage: i2kshortcut --delete|--rename|--properties FILE\n",
-		                         "Aufruf: i2kshortcut --delete|--rename|--properties DATEI\n"));
+		fprintf(stderr, "%s", TR("Usage: i2kshortcut --delete|--rename|--properties|--cut|--copy FILE\n"
+		                         "       i2kshortcut --send-desktop|--send-documents|--send-mail FILE\n"
+		                         "       i2kshortcut --paste FOLDER [NAMES...] | --link FILE FOLDER [NAMES...]\n",
+		                         "Aufruf: i2kshortcut --delete|--rename|--properties|--cut|--copy DATEI\n"
+		                         "        i2kshortcut --send-desktop|--send-documents|--send-mail DATEI\n"
+		                         "        i2kshortcut --paste ORDNER [NAMEN...] | --link DATEI ORDNER [NAMEN...]\n"));
 		return 2;
 	}
 	std::string mode = argv[1];
-	char* rp = realpath(argv[2], NULL);
-	std::string path = rp ? rp : argv[2];
+	// Ordner auflösen, einen Link selbst aber nicht: gelöscht oder umbenannt
+	// wird die angegebene Datei, nicht ihr Ziel
+	std::string path = argv[2];
+	char* rp = realpath(dirOf(path).c_str(), NULL);
+	if (rp && baseOf(path) != "" && baseOf(path) != "." && baseOf(path) != "..")
+		path = std::string(rp) + (strcmp(rp, "/") ? "/" : "") + baseOf(path);
 	free(rp);
-	if (!fileExists(path)) {
+	struct stat lst;
+	if (lstat(path.c_str(), &lst) != 0) {
 		fprintf(stderr, "i2kshortcut: %s: %s\n", path.c_str(), TR("not found", "nicht gefunden"));
 		return 1;
 	}
+	if (mode == "--cut" || mode == "--copy") return cmdClipboard(path, mode == "--cut");
 	FXApp app("i2kshortcut", "Ice2KProj");
-	app.init(argc, argv);
+	int fxArgc = 1;
+	char* fxArgv[] = { argv[0], NULL };
+	app.init(fxArgc, fxArgv);
 	app.create();
-	if (mode == "--delete") return cmdDelete(&app, path);
-	if (mode == "--rename") return cmdRename(&app, path);
-	if (mode == "--properties") return cmdProperties(&app, path);
-	fprintf(stderr, "i2kshortcut: %s %s\n", TR("unknown option", "unbekannte Option"), mode.c_str());
-	return 2;
+	if (mode == "--paste") return cmdPaste(path, Names(argv + 3, argv + argc));
+	if (mode == "--link" && argc > 3) return makeLink(path, argv[3], Names(argv + 4, argv + argc));
+	if (mode == "--send-desktop") return makeLink(path, desktopDir(), Names());
+	if (mode == "--send-documents") return copyTo(path, homeDir(), Names());
+	if (mode == "--send-mail") return cmdSendMail(path);
+	int r = 2;
+	adopted.begin(path);
+	if (mode == "--delete") r = cmdDelete(&app, path);
+	else if (mode == "--rename") r = cmdRename(&app, path);
+	else if (mode == "--properties") r = cmdProperties(&app, path);
+	else fprintf(stderr, "i2kshortcut: %s %s\n", TR("unknown option", "unbekannte Option"), mode.c_str());
+	adopted.end();
+	return r;
 }

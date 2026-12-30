@@ -85,6 +85,15 @@ public:
     unsigned iconSize() const;
     void setSideImage(ref<YImage> image);
 
+    // ice2k: Kontextmenü eines Eintrags (rechte Maustaste). Das Menü bleibt
+    // dabei offen und reagiert erst wieder, wenn das Kontextmenü zu ist.
+    virtual bool hasContextMenu(int item) { return false; }
+    virtual YMenu* contextMenu(int item) { return nullptr; }
+    void openContextMenu(int item, int x_root, int y_root);
+    // Maße und Aussehen der Kontextmenüs von Windows 2000
+    void setContextStyle();
+    void removeItem(int item);
+
 private:
     YObjectArray<YMenuItem> fItems;
     int selectedItem;
@@ -98,6 +107,10 @@ private:
     YActionListener *fActionListener;
     int activatedX, activatedY;
     int submenuItem;
+    YMenu *fContext;         // offenes Kontextmenü eines Eintrags
+    bool fSwallowRelease;
+    bool fContextStyle;
+    int iconPos;
 
     GraphicsBuffer fGraphics;
     unsigned fIconSize;

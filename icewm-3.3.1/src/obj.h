@@ -17,6 +17,9 @@ public:
 
     virtual void open() = 0;
 
+    // ice2k: Befehlszeile für eine Verknüpfung auf dieses Objekt (sonst null)
+    virtual mstring commandLine() const { return null; }
+
 protected:
     IApp* app() const { return fApp; }
 
