@@ -39,7 +39,7 @@ static char version[16];
 static int setVersion(const char* value) {
 	char v[32];
 	size_t n = 0;
-	for (; value && *value && n < sizeof(v) - 1; value++)
+	for (; value && *value && *value != '#' && n < sizeof(v) - 1; value++)
 		if (!strchr(" \t\r\n\"", *value)) v[n++] = (*value >= 'A' && *value <= 'Z') ? *value + 32 : *value;
 	v[n] = '\0';
 	if (!strcmp(v, "2k") || !strcmp(v, "xp")) strcpy(version, v);
