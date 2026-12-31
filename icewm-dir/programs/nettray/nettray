@@ -1,0 +1,37 @@
+#!/bin/sh
+# nettray -- startet je Netzwerkverbindung das Symbol neben der Uhr
+# (i2knettray). Für welche, steht in ~/.icewm/cfg/nettray: eine leere Datei
+# je Schnittstelle, geschaltet mit "Symbol ... anzeigen" in ncpastat.
+#
+# Neue Netzwerkkarten bekommen ihr Symbol von selbst. Die Namen sind je nach
+# Rechner verschieden (eth0, ens18, enp3s0, wlp2s0), eine feste Vorgabe passt
+# deshalb nicht. Schon einmal gesehene Karten stehen in cfg/ice2k/netknown:
+# Wer das Symbol abschaltet, bekommt es nicht wieder.
+
+dir="$HOME/.icewm/cfg/nettray"
+known="$HOME/.icewm/cfg/ice2k/netknown"
+mkdir -p "$dir" "${known%/*}"
+[ -e "$known" ] || : > "$known"
+
+# Echte Karten haben unter /sys ein Gerät; Loopback, Bridges und die
+# Schnittstellen virtueller Computer und Container nicht. In einem Container
+# (LXC) trifft das auf keine zu -- dann die mit der Standardroute.
+cards=""
+for p in /sys/class/net/*; do
+	[ -e "$p/device" ] && cards="$cards ${p##*/}"
+done
+[ -n "$cards" ] || cards=$(PATH="$PATH:/usr/sbin:/sbin" ip -o route show default 2>/dev/null |
+	sed -n 's/.* dev \([^ ]*\).*/\1/p' | sort -u)
+
+for n in $cards; do
+	grep -qxF -- "$n" "$known" && continue
+	printf '%s\n' "$n" >> "$known"
+	: > "$dir/$n"
+done
+
+[ "$1" = --list ] && { ls "$dir"; exit 0; }
+
+for f in "$dir"/*; do
+	n=${f##*/}
+	[ -e "$f" ] && [ -e "/sys/class/net/$n" ] && i2knettray "$n" &
+done

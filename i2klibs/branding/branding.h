@@ -4,6 +4,13 @@
 #define ICE2K_BRAND_WINXP 1
 #define ICE2K_BRAND_WINSRV03 2
 
+// Ausgabe von Windows 2000 (Banner "Windows herunterfahren" usw.)
+#define ICE2K_EDITION_PROFESSIONAL 0
+#define ICE2K_EDITION_SERVER 1
+#define ICE2K_EDITION_ADVANCED 2
+#define ICE2K_EDITION_DATACENTER 3
+int i2kBGetEditionInt();
+
 char *i2kBGetWinVersion();
 char *i2kBGetFullOSName();
 char *i2kBGetOSName();

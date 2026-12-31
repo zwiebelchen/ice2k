@@ -27,6 +27,15 @@ FXIcon* ico_wlan_txrx;
 
 int wireless = 0;
 
+// Sprache nach LC_ALL / LC_MESSAGES / LANG (de* = Deutsch, sonst Englisch)
+static bool german() {
+	const char* v = getenv("LC_ALL");
+	if (!v || !*v) v = getenv("LC_MESSAGES");
+	if (!v || !*v) v = getenv("LANG");
+	return v && v[0] == 'd' && v[1] == 'e';
+}
+#define TR(en, de) (german() ? (de) : (en))
+
 struct interfaceValues {
 	char ifname[16];
 
@@ -307,21 +316,21 @@ NetTray::NetTray(FXApp* a) :
 	}
 
     popup = new FXPopup(tray);
-	FXMenuCommand* status_cmd = new FXMenuCommand(popup, "Status", NULL, this, NetTray::ID_STATUS);
+	FXMenuCommand* status_cmd = new FXMenuCommand(popup, TR("&Status", "&Status"), NULL, this, NetTray::ID_STATUS);
 
 	if (!wireless) status_cmd->setFont(boldfont);
     new FXMenuSeparator(popup);
-    new FXMenuCommand(popup, "Enable", NULL, this, NetTray::ID_ENABLE);
-    new FXMenuCommand(popup, "Disable", NULL, this, NetTray::ID_DISABLE);
+    new FXMenuCommand(popup, TR("&Enable", "&Aktivieren"), NULL, this, NetTray::ID_ENABLE);
+    new FXMenuCommand(popup, TR("&Disable", "&Deaktivieren"), NULL, this, NetTray::ID_DISABLE);
 
 	if (wireless) {
 	    new FXMenuSeparator(popup);
-		new FXMenuCommand(popup, "Disconnect", NULL, this, NetTray::ID_DISCONNECT);
+		new FXMenuCommand(popup, TR("&Disconnect", "&Trennen"), NULL, this, NetTray::ID_DISCONNECT);
 	    new FXMenuSeparator(popup);
 
-		FXMenuCommand* connect_cmd = new FXMenuCommand(popup, "Connect", NULL, this, NetTray::ID_CONNECT);
+		FXMenuCommand* connect_cmd = new FXMenuCommand(popup, TR("&Connect", "&Verbinden"), NULL, this, NetTray::ID_CONNECT);
 		connect_cmd->setFont(boldfont);
-		new FXMenuCommand(popup, "Forget", NULL, this, NetTray::ID_FORGET);
+		new FXMenuCommand(popup, TR("&Forget", "&Netzwerk entfernen"), NULL, this, NetTray::ID_FORGET);
 	}
 		
 

@@ -628,14 +628,7 @@ if [ "$firstrun" -ne 0 ]; then
 	sleep 2
 
 	
-	(
-	cd "$HOME/.icewm/cfg/nettray"
-	
-	for i in *
-	do
-		i2knettray $i &
-	done
-	)
+	"$HOME/.icewm/programs/nettray/nettray"
 	
 	i2kejtray &
 

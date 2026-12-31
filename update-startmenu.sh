@@ -71,7 +71,7 @@ echo "== Xfe (Explorer) bauen und installieren"
 )
 
 echo "== Erste Schritte, Ausführen, Suchen, Eingabeaufforderung, Desktop (i2kdesk), Strg+Alt+Entf und Task-Manager bauen und installieren"
-for d in welcome rundlg search cmd shell/i2kdesk shell/i2kshortcut msgina taskmgr i2ksudo control/ncpastat; do
+for d in i2klibs/branding welcome rundlg search cmd shell/i2kdesk shell/i2kshortcut msgina taskmgr i2ksudo control/ncpastat shell/nettray shutdown logoff ice2kver; do
 	(
 		cd "$d"
 		make clean >/dev/null
@@ -80,11 +80,13 @@ for d in welcome rundlg search cmd shell/i2kdesk shell/i2kshortcut msgina taskmg
 	)
 done
 
+sudo ldconfig
+
 # Im Repo sind auch Build-Erzeugnisse eingecheckt (Makefiles, Programme).
 # Nach dem Installieren auf den Stand im Repo zurücksetzen, damit das
 # nächste "git pull" nicht an lokalen Änderungen scheitert.
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-	git checkout -- xfe-1.43.2 welcome rundlg msgina i2ksudo control/ncpastat icewm-3.3.1/po 2>/dev/null || true
+	git checkout -- xfe-1.43.2 welcome rundlg msgina i2ksudo control/ncpastat shell/nettray shutdown logoff ice2kver i2klibs/branding icewm-3.3.1/po 2>/dev/null || true
 fi
 
 # Stand der Vorlage: "<Commit-Zeit> <Commit>" -- ice2k-session vergleicht

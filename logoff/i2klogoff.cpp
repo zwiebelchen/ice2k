@@ -21,6 +21,16 @@
 #include <ice2k/comctl32.h>
 #include <ice2k/branding.h>
 
+// Sprache nach LC_ALL / LC_MESSAGES / LANG (de* = Deutsch, sonst Englisch)
+static bool detectGerman() {
+	const char* v = getenv("LC_ALL");
+	if (!v || !*v) v = getenv("LC_MESSAGES");
+	if (!v || !*v) v = getenv("LANG");
+	return v && v[0] == 'd' && v[1] == 'e';
+}
+static const bool german = detectGerman();
+#define TR(en, de) (german ? (de) : (en))
+
 
 // thank you stack overflow
 // https://stackoverflow.com/questions/20733215/how-to-make-a-window-always-on-top
@@ -162,16 +172,16 @@ long LogoffDialog::onRealUnfocus(FXObject* sender,FXSelector sel,void* ptr) {
 FXIMPLEMENT(LogoffDialog,FXDialogBox,LogoffDialogMap,ARRAYNUMBER(LogoffDialogMap));
 
 // Construct a LogoffDialog
-LogoffDialog::LogoffDialog(FXWindow* owner):FXDialogBox(owner, "Log Off Windows", DECOR_TITLE|DECOR_BORDER|DECOR_CLOSE, 0,0,0,0, 12,12,10,13, 20,20) {
+LogoffDialog::LogoffDialog(FXWindow* owner):FXDialogBox(owner, TR("Log Off Windows", "Windows-Abmeldung"), DECOR_TITLE|DECOR_BORDER|DECOR_CLOSE, 0,0,0,0, 12,12,10,13, 20,20) {
 	cont = new FXHorizontalFrame(this, LAYOUT_FILL_X, 0,0,0,0, 0,0,0,0, 8,8);
 	new FXLabel(cont, "", logoffIcon, LAYOUT_CENTER_Y, 0,0,0,0, 0,0,0,0);
-	new FXLabel(cont, "Are you sure you want to log off?", NULL, LAYOUT_BOTTOM, 0,0,0,0, 22,34,0,4);
+	new FXLabel(cont, TR("Are you sure you want to log off?", "Möchten Sie sich wirklich abmelden?"), NULL, LAYOUT_BOTTOM, 0,0,0,0, 22,34,0,4);
 
 	buttoncont = new FXHorizontalFrame(this, LAYOUT_CENTER_X|PACK_UNIFORM_WIDTH, 0,0,0,0, 6,0,0,0, 10,10);
 
-	FXButton* logoffbtn = new FXButton(buttoncont, "&Log Off", NULL, this, ID_ACCEPT, BUTTON_NORMAL|BUTTON_DEFAULT, 0,0,0,0, 12,13,2,3);
+	FXButton* logoffbtn = new FXButton(buttoncont, TR("&Log Off", "&Abmelden"), NULL, this, ID_ACCEPT, BUTTON_NORMAL|BUTTON_DEFAULT, 0,0,0,0, 12,13,2,3);
 	logoffbtn->setFocus();
-	new FXButton(buttoncont, "&Cancel", NULL, this, ID_CANCEL, BUTTON_NORMAL|BUTTON_DEFAULT, 0,0,0,0, 12,13,2,3);
+	new FXButton(buttoncont, TR("&Cancel", "A&bbrechen"), NULL, this, ID_CANCEL, BUTTON_NORMAL|BUTTON_DEFAULT, 0,0,0,0, 12,13,2,3);
 }
 
 
@@ -257,7 +267,7 @@ class FadeWindow : public FXMainWindow {
 };
 
 
-FadeWindow::FadeWindow(FXApp* a):FXMainWindow(a, "Log Off Windows", NULL, NULL, DECOR_TITLE|DECOR_BORDER|DECOR_CLOSE, 0, 0, 0, 0, 0, 0, 0, 0) {
+FadeWindow::FadeWindow(FXApp* a):FXMainWindow(a, TR("Log Off Windows", "Windows-Abmeldung"), NULL, NULL, DECOR_TITLE|DECOR_BORDER|DECOR_CLOSE, 0, 0, 0, 0, 0, 0, 0, 0) {
 }
 
 FadeWindow::~FadeWindow() {

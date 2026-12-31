@@ -1,5 +1,17 @@
 #!/bin/sh
+# Begrüßung nach der Anmeldung, wie im Original je nach Ausgabe:
+# - Professional: "Erste Schritte bei Windows 2000" (i2kwelcome)
+# - Server: "Konfiguration des Servers" (srvcfg aus den Serverwerkzeugen;
+#   ab Server 2003 die Serververwaltung, ab 2008 der Server-Manager), und
+#   zwar nur für Administratoren. Abschalten: der Haken im Fenster selbst
+#   oder die Datei ~/.ice2k-srvcfg-off.
 i2kcfg="$HOME/.icewm/cfg"
+
+if command -v srvcfg >/dev/null 2>&1; then
+	[ -e "$HOME/.ice2k-srvcfg-off" ] && exit 0
+	id -nG | grep -qiE '(^| )(sudo|wheel|root)( |$)|domain admins|domänen-admins' || exit 0
+	exec srvcfg
+fi
 
 read runwelc < "$i2kcfg/ice2k/runwelcome"
 

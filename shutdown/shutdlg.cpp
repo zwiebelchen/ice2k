@@ -20,6 +20,16 @@
 #include <ice2k/comctl32.h>
 #include <ice2k/branding.h>
 
+// Sprache nach LC_ALL / LC_MESSAGES / LANG (de* = Deutsch, sonst Englisch)
+static bool detectGerman() {
+	const char* v = getenv("LC_ALL");
+	if (!v || !*v) v = getenv("LC_MESSAGES");
+	if (!v || !*v) v = getenv("LANG");
+	return v && v[0] == 'd' && v[1] == 'e';
+}
+static const bool german = detectGerman();
+#define TR(en, de) (german ? (de) : (en))
+
 
 // thank you stack overflow
 // https://stackoverflow.com/questions/20733215/how-to-make-a-window-always-on-top
@@ -187,7 +197,7 @@ long ShutdownDialog::onRealUnfocus(FXObject* sender,FXSelector sel,void* ptr) {
 FXIMPLEMENT(ShutdownDialog,FXDialogBox,ShutdownDialogMap,ARRAYNUMBER(ShutdownDialogMap));
 
 // Construct a ShutdownDialog
-ShutdownDialog::ShutdownDialog(FXWindow* owner):FXDialogBox(owner, "Shut Down Windows", DECOR_TITLE|DECOR_BORDER|DECOR_CLOSE, 0, 0, 0, 0, 0, 0, 0, 0) {
+ShutdownDialog::ShutdownDialog(FXWindow* owner):FXDialogBox(owner, TR("Shut Down Windows", "Windows herunterfahren"), DECOR_TITLE|DECOR_BORDER|DECOR_CLOSE, 0, 0, 0, 0, 0, 0, 0, 0) {
 	const unsigned char *banner = i2kBGetWinShutBrandingImage();
 
 
@@ -209,26 +219,26 @@ ShutdownDialog::ShutdownDialog(FXWindow* owner):FXDialogBox(owner, "Shut Down Wi
 
 	FXVerticalFrame* vercont = new FXVerticalFrame(horcont, LAYOUT_FILL_X|LAYOUT_FILL_Y, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
-	new FXLabel(vercont, "What do you want the computer to do?", NULL, LABEL_NORMAL, 0, 0, 0, 0, 0, 0, 0, 8);
+	new FXLabel(vercont, TR("What do you want the computer to do?", "Wählen Sie eine der folgenden Optionen:"), NULL, LABEL_NORMAL, 0, 0, 0, 0, 0, 0, 0, 8);
 
 	listbox = new I2KListBox(vercont,this,ID_CLICK_OPTION,COMBOBOX_INSERT_LAST|LAYOUT_FILL_X|COMBOBOX_STATIC|FRAME_SUNKEN|FRAME_THICK, 0, 0, 0, 0, 2, 0, 2, 1);
 
 
-	listbox->insertItem(_OPTION_LOGOFF,   "Log off");
-	listbox->insertItem(_OPTION_SHUTDOWN, "Shut down");
-	listbox->insertItem(_OPTION_RESTART,  "Restart");
-	listbox->insertItem(_OPTION_STANDBY,  "Stand by");
+	listbox->insertItem(_OPTION_LOGOFF,   TR("Log off", "Abmelden"));
+	listbox->insertItem(_OPTION_SHUTDOWN, TR("Shut down", "Herunterfahren"));
+	listbox->insertItem(_OPTION_RESTART,  TR("Restart", "Neu starten"));
+	listbox->insertItem(_OPTION_STANDBY,  TR("Stand by", "Standbymodus"));
 
 	listbox->setNumVisible(listbox->getNumItems());
 	listbox->setCurrentItem(_OPTION_SHUTDOWN);
 
-	actionlbl1 = new FXLabel(vercont, "Ends your session and shuts down Windows so that", NULL, JUSTIFY_LEFT|LABEL_NORMAL, 0, 0, 0, 0, 0, 0, 11, 0);
-	actionlbl2 = new FXLabel(vercont, "you can safely turn off power.", NULL, LABEL_NORMAL, 0, 0, 0, 0, 0, 0, 0, 0);
+	actionlbl1 = new FXLabel(vercont, TR("Ends your session and shuts down Windows so that", "Beendet die Sitzung und fährt Windows herunter,"), NULL, JUSTIFY_LEFT|LABEL_NORMAL, 0, 0, 0, 0, 0, 0, 11, 0);
+	actionlbl2 = new FXLabel(vercont, TR("you can safely turn off power.", "damit Sie den Computer ausschalten können."), NULL, LABEL_NORMAL, 0, 0, 0, 0, 0, 0, 0, 0);
 
 	FXHorizontalFrame* btncont = new FXHorizontalFrame(this, LAYOUT_RIGHT, 0, 0, 0, 0, 0, 10, 0, 11, 6, 0);
 	FXButton* okbtn = new FXButton(btncont, "OK", NULL, this, ID_ACCEPT, BUTTON_DEFAULT|BUTTON_NORMAL|LAYOUT_FIX_WIDTH|LAYOUT_FIX_HEIGHT, 0, 0, 75, 23, 0, 0, 0, 0);
-	new FXButton(btncont, "Cancel", NULL, this, ID_CANCEL, BUTTON_NORMAL|BUTTON_DEFAULT|LAYOUT_FIX_WIDTH|LAYOUT_FIX_HEIGHT, 0, 0, 75, 23, 0, 0, 0, 0);
-	new FXButton(btncont, "&Help", NULL, this, ID_CANCEL, BUTTON_NORMAL|BUTTON_DEFAULT|LAYOUT_FIX_WIDTH|LAYOUT_FIX_HEIGHT, 0, 0, 75, 23, 0, 0, 0, 0);
+	new FXButton(btncont, TR("Cancel", "Abbrechen"), NULL, this, ID_CANCEL, BUTTON_NORMAL|BUTTON_DEFAULT|LAYOUT_FIX_WIDTH|LAYOUT_FIX_HEIGHT, 0, 0, 75, 23, 0, 0, 0, 0);
+	new FXButton(btncont, TR("&Help", "&Hilfe"), NULL, this, ID_CANCEL, BUTTON_NORMAL|BUTTON_DEFAULT|LAYOUT_FIX_WIDTH|LAYOUT_FIX_HEIGHT, 0, 0, 75, 23, 0, 0, 0, 0);
 
 	okbtn->setFocus();
 }
@@ -249,20 +259,20 @@ long ShutdownDialog::onClickOption(FXObject* sender, FXSelector sel, void* ptr)
 	intptr_t option = (intptr_t)ptr;
 	switch(option) {
 		case _OPTION_LOGOFF:
-			actionlbl1->setText("Ends your session, leaving the computer running on");
-			actionlbl2->setText("full power.");
+			actionlbl1->setText(TR("Ends your session, leaving the computer running on", "Beendet die Sitzung. Der Computer bleibt"));
+			actionlbl2->setText(TR("full power.", "eingeschaltet."));
 			return 1;
 		case _OPTION_SHUTDOWN:
-			actionlbl1->setText("Ends your session and shuts down Windows so that");
-			actionlbl2->setText("you can safely turn off power.");
+			actionlbl1->setText(TR("Ends your session and shuts down Windows so that", "Beendet die Sitzung und fährt Windows herunter,"));
+			actionlbl2->setText(TR("you can safely turn off power.", "damit Sie den Computer ausschalten können."));
 			return 1;
 		case _OPTION_RESTART:
-			actionlbl1->setText("Ends your session, shuts down Windows and starts");
-			actionlbl2->setText("Windows again.");
+			actionlbl1->setText(TR("Ends your session, shuts down Windows and starts", "Beendet die Sitzung und startet"));
+			actionlbl2->setText(TR("Windows again.", "Windows neu."));
 			return 1;
 		case _OPTION_STANDBY:
-			actionlbl1->setText("Maintains your session, keeping the computer running");
-			actionlbl2->setText("on low power with data still in memory.");
+			actionlbl1->setText(TR("Maintains your session, keeping the computer running", "Behält die Sitzung bei und schaltet den Computer"));
+			actionlbl2->setText(TR("on low power with data still in memory.", "in den Energiesparmodus."));
 			return 1;
 		default:
 			fputs("Invalid option!!!\n", stderr);
@@ -361,7 +371,7 @@ class FadeWindow : public FXMainWindow {
 };
 
 
-FadeWindow::FadeWindow(FXApp* a):FXMainWindow(a, "Shut Down Windows", NULL, NULL, DECOR_TITLE|DECOR_BORDER|DECOR_CLOSE, 0, 0, 0, 0, 0, 0, 0, 0) {
+FadeWindow::FadeWindow(FXApp* a):FXMainWindow(a, TR("Shut Down Windows", "Windows herunterfahren"), NULL, NULL, DECOR_TITLE|DECOR_BORDER|DECOR_CLOSE, 0, 0, 0, 0, 0, 0, 0, 0) {
 }
 
 FadeWindow::~FadeWindow() {

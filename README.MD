@@ -41,6 +41,13 @@ CHANGES IN THIS FORK (zwiebelchen/ice2k)
   (StartMenuBanner, "startbanner-server.png" or
   "startbanner-professional.png"), 32 px icons in the top level and 16 px
   in submenus (StartMenuIconSize) -- patched IceWM (ymenu.cc, wmprog.cc).
+- After logon, a machine with the administrative tools (srvcfg) shows
+  "Configure Your Server" to administrators like Windows 2000 Server did;
+  everything else gets "Getting Started". The banner of "Shut Down Windows"
+  and "Windows Security" follows the edition of the logon screen
+  (edition= in /etc/lightdm/ice2k-logon.conf, default Server).
+- The network icon next to the clock appears for every network card by
+  itself; turn it off in the connection's properties
 - Start menu and desktop icon captions follow the session language
   (menu.en/menu.de, lang/desktop-captions; switched at session start by
   ~/.icewm/programs/sessionlang/sessionlang). Add a language by adding

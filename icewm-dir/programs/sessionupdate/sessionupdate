@@ -25,7 +25,7 @@ for f in "$src"/icons/win2k-*.png; do
 	[ -f "$f" ] && cp -f "$f" "$d/icons/"
 done
 [ -d "$src/lang" ] && cp -rf "$src/lang" "$d/"
-for p in sessionlang sessionupdate admintools; do
+for p in sessionlang sessionupdate admintools nettray welcome; do
 	[ -d "$src/programs/$p" ] && cp -rf "$src/programs/$p" "$d/programs/"
 done
 [ -f "$src/programs/explorer/desktopicons" ] && cp -f "$src/programs/explorer/desktopicons" "$d/programs/explorer/"
@@ -36,6 +36,17 @@ if [ -f "$d/startup" ] && grep -q 'idesk &' "$d/startup"; then
 	sed -i -e '/^read deskiconson < ~\/.icewm\/cfg\/desk\/deskiconson$/d' \
 	       -e 's/^\[ "${deskiconson}x" != "0x" \] && idesk &$/i2kdesk \&/' "$d/startup"
 fi
+# Netzwerksymbol neben der Uhr: startup und setcolor starteten es nur für die
+# Dateien in cfg/nettray, und die Vorlage kannte nur eth0. Jetzt sucht
+# programs/nettray/nettray die Karten selbst. Die Datei eth0 stammt aus der
+# Vorlage; ohne eine solche Karte ist sie überflüssig.
+for f in "$d/startup" "$d/programs/setcolor/setcolor"; do
+	if [ -f "$f" ] && grep -q '^[[:space:]]*cd "$HOME/.icewm/cfg/nettray"' "$f"; then
+		sed -i '/^[[:space:]]*cd "$HOME\/.icewm\/cfg\/nettray"/,/^[[:space:]]*done/c\
+"$HOME/.icewm/programs/nettray/nettray"' "$f"
+	fi
+done
+[ -e "$d/cfg/nettray/eth0" ] && [ ! -e /sys/class/net/eth0 ] && rm -f "$d/cfg/nettray/eth0"
 # Schnellstartleiste (IceWM: ~/.icewm/quicklaunch). Beim ersten Mal die
 # Einträge der bisherigen festen Toolbar (prog-Zeilen in ~/.icewm/toolbar)
 # als Verknüpfungen übernehmen, sonst die Vorgabe der Vorlage.
