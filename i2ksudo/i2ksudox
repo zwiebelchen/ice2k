@@ -24,6 +24,15 @@ done
 
 PATH="$OLDPATH"
 
+# Hier ist die Ausgabe der Inhalt einer Datei. Die Programme lesen Ausgabe und
+# Fehlerausgabe zusammen; eine Warnung von sudo ("unable to resolve host ...")
+# stünde sonst mitten im Dateiinhalt und würde mit gespeichert. Ob es geklappt
+# hat, sagt der Rückgabewert.
+case "$1" in
+	cat | /bin/cat | /usr/bin/cat | mktemp ) exec 2>/dev/null ;;
+esac
+
+
 # "exec": sudo ersetzt dieses Skript. Ohne Terminal merkt sich sudo das
 # Passwort pro Elternprozess (timestamp_type=tty -> ppid). Liefe sudo als
 # Kind dieses Skripts, wäre der Elternprozess bei jedem Aufruf eine neue
